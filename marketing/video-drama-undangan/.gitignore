@@ -1,0 +1,14 @@
+# hasil kerja lokal
+venv/
+kar/
+frame/
+cek/
+__pycache__/
+paket-render-windows.zip
+/3d/narasi.wav
+/3d/bicara.json
+# rekaman suara & contoh suara
+/suara/*
+!/suara/NASKAH-REKAMAN.md
+# arsip versi lama
+rambut-panjang/
