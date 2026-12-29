@@ -19,12 +19,45 @@ Status: **kode siap. Menunggu API key sandbox dari portal doit.id.**
 - [x] Admin → Pembayaran: Tes koneksi sandbox OK, mode = Sandbox (16:08Z).
 - [x] Kontrak API asli dicek: create (201) → get → cancel. Field `qr_content`, `hosted_url`, `expires_at`, dan `status` sesuai dengan `DoitPayment`.
 - [x] Uji end-to-end sandbox: bayar → Simulasikan lunas → webhook → undangan lunas (2026-12-28 16:12Z, dikonfirmasi user).
-- [~] Uji `payment.expired`: webhook asli dari doit.id diterima dengan signature OK (tagihan uji yang dibatalkan). Yang belum: kasus dengan order ikatan.live yang masih tertunda.
-- [ ] Tombol "Uji webhook" di portal: signature salah harus ditolak dan event ganda harus mendapat 2xx.
+- [x] Idempotency teruji di sandbox: `POST /v1/payments` diulang dengan `Idempotency-Key` yang sama mengembalikan payment yang sama, bukan transaksi baru (2026-12-29).
+- [x] Uji `payment.expired`: dua order ikatan.live yang masih tertunda dibatalkan otomatis oleh webhook asli doit.id (2026-12-29 00:16 dan 09:37 WIB; undangan tetap draf). Kasus ini juga dikunci dengan tes otomatis.
+- [x] Menolak signature palsu: uji mandiri lolos (semua varian palsu → 401, asli → 200), dan **"Uji webhook" di portal doit.id lulus** (2026-12-29 11:34 WIB, dikonfirmasi user).
 - [ ] Production: QRIS live disetujui doit.id, key `pb_live_…` + signing secret, lalu pilih Production.
 - [ ] (Nanti) Refund lewat API (`POST /v1/payments/{id}/refunds`). Saat ini refund admin hanya di database, dan dana dikembalikan lewat portal doit.id.
 
 ## Log
+
+- 2026-12-29 11:50 WIB: **`payment.expired` untuk order tertunda terbukti di production**, dari data asli tanpa order uji baru.
+  - `da7b4e74…`: QR habis waktu tepat di `expires_at` (00:16). Webhook bertanda tangan → "order dibatalkan (kedaluwarsa)", status cancelled, undangan tetap draf.
+  - `b71ca8bc…`: tagihan dibatalkan sebelum habis waktu (09:37). Hasilnya sama.
+
+  Tes otomatis baru di `TestDoitQRIS`:
+  - expired palsu → 401 dan order tetap pending;
+  - expired asli → cancelled;
+  - expired yang dikirim ulang → 200 tanpa efek;
+  - undangan tidak menjadi lunas;
+  - expired untuk order yang sudah paid → tidak berubah.
+
+- 2026-12-29 11:34 WIB: Tombol **"Uji webhook"** di portal dijalankan user dan **lulus**. Portal mengirim event `certification.probe`. Versi dengan signature palsu → "ditolak: signature tidak valid" (401). Versi bertanda tangan sah → diterima (sandbox, 200, diabaikan karena bukan event pembayaran).
+
+- 2026-12-29 11:40 WIB: **Uji penolakan signature palsu** ke `https://ikatan.live/v1/webhooks/payment/doit` (skrip `scratchpad/doit/badsig.sh`; secret dibaca dari cluster tanpa ditampilkan). Hasil **401** untuk:
+  - tanpa header;
+  - hex acak;
+  - ditandatangani dengan secret yang salah;
+  - signature asli tapi body diubah;
+  - signature asli tapi timestamp diubah;
+  - header rusak;
+  - bukan hex.
+
+  Pembanding dengan signature asli → **200**. GET → 405 (route ada; POST tidak pernah menghasilkan 404/405). Pengecualian `webhook.test` tanpa signature sudah tidak berlaku, karena signing secret sandbox sudah terpasang.
+
+- 2026-12-29 11:32 WIB: **Uji idempotency di sandbox** (langsung ke API doit.id; database ikatan.live tidak tersentuh; skrip `scratchpad/doit/idem.sh`).
+  1. POST pertama dengan key A → **201**, `pay_dmYn7pmjUIraz5iu`, pending, 10.000.
+  2. POST yang sama dengan key A → **200**, id **sama**, dengan `created_at` yang sama. Tidak ada transaksi baru.
+  3. Key A dengan body berbeda (amount 20.000) → **200** dan tetap payment lama (10.000). doit.id tidak menolak; body baru diabaikan begitu saja.
+  4. Body sama dengan key B → **201**, payment baru `pay_LvVvjSqnKArB3dXa`.
+
+  Kedua tagihan uji dibatalkan (200). Dampak untuk kita: key `order-<order_id>` unik per order, dan jumlah order tidak pernah berubah. Jadi request yang diulang (misalnya setelah timeout) aman dan tidak membuat tagihan ganda. Poin 3 berarti jumlah baru tidak boleh dikirim dengan key lama, dan kode kita memang tidak melakukannya.
 
 - 2026-12-29 09:08 WIB (tag 20261229090829): Akses mode uji = **approval**. Pengguna biasa boleh bayar sandbox, tapi order masuk `review` sampai admin menyetujui. Alur lengkap sudah dicoba di lokal dengan Playwright (pembeli bayar → review → admin Setujui → undangan aktif, tanpa error halaman).
 
@@ -45,4 +78,4 @@ Status: **kode siap. Menunggu API key sandbox dari portal doit.id.**
 - Isi persis request `webhook.test` dan tombol "Uji webhook". Kita menolak signature salah dengan **401**.
 - Alamat IP pengirim webhook. Tidak dipakai untuk allowlist; keamanan mengandalkan HMAC dan cek ulang status.
 - Batas toleransi waktu `t` di signature. Kita tidak membatasi, karena pemrosesan idempoten dan status selalu dicek ulang.
-- Berapa lama `Idempotency-Key` disimpan doit.id.
+- Berapa lama `Idempotency-Key` disimpan doit.id. (Perilakunya sudah teruji: key yang sama mengembalikan payment yang sama walau body-nya berbeda. Masa simpannya belum diketahui; tidak masalah bagi kita karena setiap order memakai key baru.)

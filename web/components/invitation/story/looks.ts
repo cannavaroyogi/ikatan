@@ -22,6 +22,7 @@ export type StoryLook = {
   door: string; doorDeep: string
   sky: [string, string] // [horizon glow, ground line]; fades to the paper colour upward
   blossomTree?: boolean
+  camera?: boolean // opening plays as a camera reel (scroll-driven pan/zoom) instead of stacked scenes; off = stacked scenes
   catA: string; catAStripe: string; catB: string; catBStripe: string; catEye: string
   rug: string; lamp: string; sofa: string; sofaLight: string
   giftBox: string; giftRibbon: string; envelope: string
@@ -29,7 +30,7 @@ export type StoryLook = {
 
 export const STORY_LOOKS: Record<StoryLook['key'], StoryLook> = {
   merpati: {
-    key: 'merpati', time: 'day',
+    key: 'merpati', time: 'day', camera: true,
     paper: '#FBF1DC', grain: '#E9D7B4', ink: '#A0175E', inkSoft: '#C24A86', text: '#6E2148', card: '#FFFAF0',
     gold: '#E4AC32', goldLight: '#F7D774', goldDeep: '#B27818',
     pink: '#F6B6C9', pinkDeep: '#E2678F', lilac: '#9A79CF',
@@ -41,7 +42,7 @@ export const STORY_LOOKS: Record<StoryLook['key'], StoryLook> = {
     giftBox: '#D62A3A', giftRibbon: '#7DB7E8', envelope: '#F7C1D3',
   },
   senja: {
-    key: 'senja', time: 'dusk',
+    key: 'senja', time: 'dusk', camera: true,
     paper: '#FCEEE2', grain: '#EED3BD', ink: '#8E3B27', inkSoft: '#B8603F', text: '#5E3022', card: '#FFF8F1',
     gold: '#E2A847', goldLight: '#F6D48C', goldDeep: '#A87124',
     pink: '#F7BFA6', pinkDeep: '#DD7A5B', lilac: '#B985AE',
@@ -53,7 +54,7 @@ export const STORY_LOOKS: Record<StoryLook['key'], StoryLook> = {
     giftBox: '#C9553A', giftRibbon: '#F3D6A0', envelope: '#F6D2BF',
   },
   malam: {
-    key: 'malam', time: 'night',
+    key: 'malam', time: 'night', camera: true,
     paper: '#1C2546', grain: '#2C3762', ink: '#F4D98C', inkSoft: '#E7C46A', text: '#EDE7D8', card: '#252F57',
     gold: '#F0C75E', goldLight: '#FCE7A6', goldDeep: '#B88A2C',
     pink: '#F2AFC2', pinkDeep: '#E27E9C', lilac: '#B3A6EC',

@@ -390,6 +390,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px }
 @keyframes st-breathe { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.045) } }
 @keyframes st-shine { 0% { transform: translateX(-120%) } 45%, 100% { transform: translateX(120%) } }
 
+/* camera reel actors: the walk cycle runs only while the guest is scrolling */
+.st-actor .st-catwalk, .st-actor .st-leg { animation: none }
+.st-actor.st-walking .st-catwalk { animation: st-bob .3s ease-in-out infinite alternate }
+.st-actor.st-walking .st-leg { animation: st-leg .3s ease-in-out infinite alternate }
+.st-actor.st-walking .st-leg-b { animation-direction: alternate-reverse }
+
 @media (prefers-reduced-motion: reduce) {
   .st .st-a { animation: none !important; opacity: 1 !important; clip-path: none !important; stroke-dashoffset: 0 !important; transform: none !important }
   .st .st-float, .st .st-twinkle, .st .st-spinslow, .st .st-bob, .st .st-sway, .st .st-grass, .st .st-tail, .st .st-blink, .st .st-wing,

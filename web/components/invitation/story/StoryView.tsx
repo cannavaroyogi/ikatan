@@ -6,13 +6,15 @@
  * drawn round the date, stickers pop and then idle. Everything is CSS transform/opacity/stroke animation (no
  * video, no canvas), so it stays light, sharp and respects "reduce motion".
  */
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Content } from '@/lib/types'
 import type { CoverProps } from '../covers/types'
 import { I, Lightbox, icsFor, useCountdown } from '../shared'
 import { directionsUrl, eventStart, longDate, primaryEvent, timeRange, venueLine } from '@/lib/format'
 import { Blossom, Bow, Butterfly, Clover, DoodleFlower, DovesRings, GardenScene, GiftEnvelope, GoldFrame, Heart, Ribbon, RingDoodle, RoomScene, Sparkle, StampFrame, Stickers, Tulips, WeekStrip } from './art'
 import { STORY_LOOKS, storyLookOf, type StoryLook } from './looks'
+import { CameraReel, useReducedMotion } from './camera'
+import { openingReel } from './reel'
 
 type Mode = 'live' | 'preview' | 'demo'
 const d = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties
@@ -134,9 +136,15 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
   const date = eventStart(e)
   const cd = useCountdown(date)
   const gallery = c.gallery.slice(0, 7)
+  const reduced = useReducedMotion()
+  const camera = !!L.camera && !reduced
+  const shots = useMemo(() => (camera ? openingReel(L, c) : []), [camera, L, c])
   return (
     <Ready.Provider value={ready}>
     <div ref={h.ref} className="st" style={{ ...paperStyle(L), ...h.style }}>
+      {/* 1–2 · as a camera reel (doves → garden → through the door → room), or as stacked scenes */}
+      {camera && <CameraReel id="sampul" L={L} shots={shots} ready={ready} />}
+      {!camera && <>
       {/* 1 · doves: the camera starts on the rings and pulls back */}
       <Scene id="sampul" label="Pembuka" style={{ alignItems: 'center', textAlign: 'center', padding: '40px 20px' }}>
         <Stickers items={[
@@ -178,6 +186,8 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
         </div>
       </Scene>
 
+      </>}
+
       {/* 3 · portraits swing in on their nails */}
       {([['bride', 'Mempelai wanita', 'mempelai'], ['groom', 'Mempelai pria', undefined]] as const).map(([k, label, id], i) => {
         const p = c[k]
@@ -200,8 +210,8 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
         )
       })}
 
-      {/* 4 · cosy room + quote */}
-      <Scene label="Rumah kecil kami" style={{ padding: '40px 18px', textAlign: 'center' }}>
+      {/* 4 · cosy room + quote (inside the camera reel when that is on) */}
+      {!camera && <Scene label="Rumah kecil kami" style={{ padding: '40px 18px', textAlign: 'center' }}>
         <div aria-hidden="true" style={{ position: 'absolute', top: '10%', left: '50%', width: 0, height: 0 }}>
           {[0, 1, 2].map((k) => <div key={k} className="st-heartup" style={{ position: 'absolute', left: (k - 1) * 22, animationDelay: `${1.2 + k * 0.9}s` }}><Heart c={L.pinkDeep} s={16 + k * 4} /></div>)}
         </div>
@@ -212,7 +222,7 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
             <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.8 }}>{c.quote}</p>
           </Rise>
         )}
-      </Scene>
+      </Scene>}
 
       {/* 5 · save the date */}
       {c.events.length > 0 && (

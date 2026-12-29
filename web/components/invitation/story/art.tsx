@@ -19,7 +19,7 @@ export function Sparkle({ c, s = 22, style, className }: P & { c: string }) {
 }
 
 /** Sparkle for use inside another <svg>, centred on (x, y). */
-function SparkleG({ x, y, s, c }: { x: number; y: number; s: number; c: string }) {
+export function SparkleG({ x, y, s, c }: { x: number; y: number; s: number; c: string }) {
   const k = s / 24
   return <path transform={`translate(${x - s / 2} ${y - s / 2}) scale(${k})`} d="M12 0c.9 6.4 4.6 10.6 12 12c-7.4 1.4-11.1 5.6-12 12c-.9-6.4-4.6-10.6-12-12c7.4-1.4 11.1-5.6 12-12z" fill={c} />
 }
@@ -183,7 +183,7 @@ export function RingDoodle({ L, s = 54 }: { L: StoryLook; s?: number }) {
 }
 
 // ---------- storybook garden (tree, arched door, two cats) ----------
-function Cat({ fur, stripe, belly, x, y, flip, walking, eye }: { fur: string; stripe: string; belly: string; x: number; y: number; flip?: boolean; walking?: boolean; eye: string }) {
+export function Cat({ fur, stripe, belly, x, y, flip, walking, eye }: { fur: string; stripe: string; belly: string; x: number; y: number; flip?: boolean; walking?: boolean; eye: string }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -1 : 1} 1)`}>
       <g className={walking ? 'st-catwalk' : ''}>
@@ -217,7 +217,7 @@ function Cat({ fur, stripe, belly, x, y, flip, walking, eye }: { fur: string; st
   )
 }
 
-function Tree({ x, L }: { x: number; L: StoryLook }) {
+export function Tree({ x, L }: { x: number; L: StoryLook }) {
   return (
     <g transform={`translate(${x} 0)`}>
       <path d="M58 360C62 300 60 240 52 190C46 150 30 120 14 104M58 250C66 214 84 188 108 172M54 200C42 180 40 160 44 138" stroke={L.trunk} strokeWidth="9" fill="none" strokeLinecap="round" />
@@ -231,6 +231,37 @@ function Tree({ x, L }: { x: number; L: StoryLook }) {
           </g>
         ))}
       </g>
+    </g>
+  )
+}
+
+/** Arched stone doorway, drawn at 0,0 (180 wide, threshold at y=250). */
+export function Doorway({ L, open }: { L: StoryLook; open?: boolean }) {
+  const night = L.time === 'night'
+  return (
+    <g>
+        <path d="M0 250V110C0 50 40 6 90 6S180 50 180 110V250Z" fill={L.stone} />
+        {Array.from({ length: 11 }, (_, i) => {
+          const a = Math.PI - (i / 10) * Math.PI, cx = 90 + Math.cos(a) * 80, cy = 110 - Math.sin(a) * 80
+          return <rect key={i} x={cx - 11} y={cy - 8} width="22" height="16" rx="3" fill={i % 2 ? L.stoneDeep : L.stoneLight} transform={`rotate(${-(a * 180) / Math.PI + 90} ${cx} ${cy})`} />
+        })}
+        {[130, 160, 190, 220].map((y, i) => <g key={y}><rect x="2" y={y} width="20" height="14" rx="3" fill={i % 2 ? L.stoneLight : L.stoneDeep} /><rect x="158" y={y + 10} width="20" height="14" rx="3" fill={i % 2 ? L.stoneDeep : L.stoneLight} /></g>)}
+        {open ? <>
+        {/* opening: warm room light behind the door leaf (the leaf is a separate, animated element) */}
+        <defs><radialGradient id={`dlight-${L.key}`} cx=".5" cy=".75" r=".8"><stop offset="0" stopColor="#FFF1C9" /><stop offset=".6" stopColor="#F9D38A" /><stop offset="1" stopColor={L.goldDeep} /></radialGradient></defs>
+        <path d="M24 250V116C24 66 54 32 90 32S156 66 156 116V250Z" fill={`url(#dlight-${L.key})`} />
+        <path d="M44 250v-40c0-10 8-16 18-16h56c10 0 18 6 18 16v40z" fill={L.sofa} opacity=".55" />
+        <path d="M24 250V116C24 66 54 32 90 32S156 66 156 116V250" fill="none" stroke={L.goldDeep} strokeWidth="5" />
+        </> : <>
+        <path d="M24 250V116C24 66 54 32 90 32S156 66 156 116V250Z" fill={L.door} />
+        <path d="M24 250V116C24 66 54 32 90 32S156 66 156 116V250" fill="none" stroke={L.goldDeep} strokeWidth="5" />
+        {[50, 72, 94, 116, 138].map((x) => <path key={x} d={`M${x} ${x < 60 || x > 130 ? 80 : 40}V250`} stroke={L.doorDeep} strokeWidth="2" opacity=".6" />)}
+        <path d="M30 120h120M30 210h120" stroke={L.doorDeep} strokeWidth="5" strokeLinecap="round" />
+        <path d="M34 120c10-8 22-8 30 0M34 210c10-8 22-8 30 0" stroke={L.ink} strokeWidth="2.4" fill="none" />
+        <circle cx="132" cy="170" r="6" fill="none" stroke={L.goldDeep} strokeWidth="3" />
+        {night && <><defs><radialGradient id={`dglow-${L.key}`}><stop offset="0" stopColor={L.gold} stopOpacity=".55" /><stop offset="1" stopColor={L.gold} stopOpacity="0" /></radialGradient></defs><circle cx="90" cy="100" r="60" fill={`url(#dglow-${L.key})`} className="st-glow" /><rect x="80" y="70" width="20" height="26" rx="4" fill="#FFE59A" stroke={L.goldDeep} strokeWidth="2" /></>}
+        </>}
+        <path d="M-8 250h196l8 14H-16z" fill={L.stoneDeep} />
     </g>
   )
 }
@@ -256,22 +287,7 @@ export function GardenScene({ L, style }: { L: StoryLook; style?: CSSProperties 
       <path d="M-200 330C-60 300 60 312 170 318C300 326 420 296 600 306C700 312 760 320 800 326V420H-200Z" fill={L.leafLight} opacity={night ? 0.25 : 0.45} />
       <Tree x={70} L={L} />
       {/* arched stone doorway */}
-      <g transform="translate(330 120)">
-        <path d="M0 250V110C0 50 40 6 90 6S180 50 180 110V250Z" fill={L.stone} />
-        {Array.from({ length: 11 }, (_, i) => {
-          const a = Math.PI - (i / 10) * Math.PI, cx = 90 + Math.cos(a) * 80, cy = 110 - Math.sin(a) * 80
-          return <rect key={i} x={cx - 11} y={cy - 8} width="22" height="16" rx="3" fill={i % 2 ? L.stoneDeep : L.stoneLight} transform={`rotate(${-(a * 180) / Math.PI + 90} ${cx} ${cy})`} />
-        })}
-        {[130, 160, 190, 220].map((y, i) => <g key={y}><rect x="2" y={y} width="20" height="14" rx="3" fill={i % 2 ? L.stoneLight : L.stoneDeep} /><rect x="158" y={y + 10} width="20" height="14" rx="3" fill={i % 2 ? L.stoneDeep : L.stoneLight} /></g>)}
-        <path d="M24 250V116C24 66 54 32 90 32S156 66 156 116V250Z" fill={L.door} />
-        <path d="M24 250V116C24 66 54 32 90 32S156 66 156 116V250" fill="none" stroke={L.goldDeep} strokeWidth="5" />
-        {[50, 72, 94, 116, 138].map((x) => <path key={x} d={`M${x} ${x < 60 || x > 130 ? 80 : 40}V250`} stroke={L.doorDeep} strokeWidth="2" opacity=".6" />)}
-        <path d="M30 120h120M30 210h120" stroke={L.doorDeep} strokeWidth="5" strokeLinecap="round" />
-        <path d="M34 120c10-8 22-8 30 0M34 210c10-8 22-8 30 0" stroke={L.ink} strokeWidth="2.4" fill="none" />
-        <circle cx="132" cy="170" r="6" fill="none" stroke={L.goldDeep} strokeWidth="3" />
-        {night && <><circle cx="90" cy="100" r="60" fill={`url(#glow-${L.key})`} className="st-glow" /><rect x="80" y="70" width="20" height="26" rx="4" fill="#FFE59A" stroke={L.goldDeep} strokeWidth="2" /></>}
-        <path d="M-8 250h196l8 14H-16z" fill={L.stoneDeep} />
-      </g>
+      <g transform="translate(330 120)"><Doorway L={L} /></g>
       {/* grass */}
       <path d="M-200 360C-120 342-40 352 40 346C140 338 240 352 330 348C430 344 520 334 600 340C680 346 760 350 800 352V420H-200Z" fill={L.leaf} />
       <path d="M-200 380C-80 368 40 376 140 372C260 368 380 380 480 374C580 368 700 376 800 378V420H-200Z" fill={L.leafDeep} opacity=".7" />

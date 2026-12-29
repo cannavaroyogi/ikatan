@@ -357,8 +357,35 @@ func TestDoitQRIS(t *testing.T) {
 	if _, out = user.do("GET", "/v1/invitations/"+inv4, nil); out["invitation"].(map[string]any)["paid_at"] != nil {
 		t.Fatalf("rejected order must not pay the invitation")
 	}
-	if st, _ := user.do("POST", "/v1/invitations/"+inv4+"/orders", map[string]any{"type": "new", "package": "basic"}); st != 201 {
+	st, out = user.do("POST", "/v1/invitations/"+inv4+"/orders", map[string]any{"type": "new", "package": "basic"})
+	if st != 201 {
 		t.Fatalf("after rejection the user may try again, got %d", st)
+	}
+
+	// payment.expired: the QR ran out (or was cancelled) -> the pending order is cancelled, nothing else changes.
+	pid5 := out["order"].(map[string]any)["instructions"].(map[string]any)["payment_id"].(string)
+	ev5 := map[string]any{"id": "evt_exp5", "type": "payment.expired", "data": map[string]any{"id": pid5, "status": "expired"}}
+	if st, _ := postWebhook(t, ev5, func([]byte) string { return "t=1,v1=00" }); st != 401 {
+		t.Fatalf("forged expired: want 401, got %d", st)
+	}
+	if status(user, inv4) != "pending" {
+		t.Fatalf("forged expired must not cancel")
+	}
+	if st, _ := postWebhook(t, ev5, signed); st != 200 || status(user, inv4) != "cancelled" {
+		t.Fatalf("expired: want 200 + cancelled, got %d %s", st, status(user, inv4))
+	}
+	if st, _ := postWebhook(t, ev5, signed); st != 200 || status(user, inv4) != "cancelled" {
+		t.Fatalf("repeated expired must be a harmless 2xx, got %d", st)
+	}
+	if _, out = user.do("GET", "/v1/invitations/"+inv4, nil); out["invitation"].(map[string]any)["paid_at"] != nil {
+		t.Fatalf("expired order must not pay the invitation")
+	}
+	// an expired event for an order that is already paid changes nothing
+	if st, _ := postWebhook(t, map[string]any{"id": "evt_exp2", "type": "payment.expired", "data": map[string]any{"id": pid2}}, signed); st != 200 {
+		t.Fatalf("expired for paid order %d", st)
+	}
+	if _, out = user.do("GET", "/v1/invitations/"+inv2+"/orders", nil); out["orders"].([]any)[0].(map[string]any)["status"] != "paid" {
+		t.Fatalf("expired must not touch a paid order %v", out)
 	}
 
 	// admin sees deliveries

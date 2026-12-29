@@ -106,7 +106,7 @@ export default function InvitationView(p: Props) {
   ].filter((s) => s.show)
 
   return (
-    <div ref={rootRef} className={'inv inv-' + t.slug} style={{ ...css, position: 'relative', background: t.bg, color: t.text, fontFamily: t.body, height: p.embedded ? '100%' : undefined, overflowY: p.embedded ? 'auto' : undefined, overflowX: 'hidden', minHeight: p.embedded ? undefined : '100dvh' }}>
+    <div ref={rootRef} className={'inv inv-' + t.slug} style={{ ...css, position: 'relative', background: t.bg, color: t.text, fontFamily: t.body, height: p.embedded ? '100%' : undefined, overflowY: p.embedded ? 'auto' : undefined, overflowX: story && !p.embedded ? 'clip' : 'hidden', minHeight: p.embedded ? undefined : '100dvh' }}>
       {c.music.path && <audio ref={audioRef} src={c.music.path} loop preload="none" />}
 
       {!coverGone && (
