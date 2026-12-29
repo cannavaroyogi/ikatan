@@ -59,7 +59,7 @@ func (h *Handler) templates(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-var validCollection = map[string]bool{"klasik": true, "animasi": true, "foto": true, "ilustrasi": true}
+var validCollection = map[string]bool{"klasik": true, "animasi": true, "foto": true, "ilustrasi": true, "cerita": true}
 
 func (h *Handler) updateTemplate(w http.ResponseWriter, r *http.Request) error {
 	var in struct {

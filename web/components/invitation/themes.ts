@@ -7,14 +7,16 @@ export type ThemeSlug =
   | 'abu' | 'ivory' | 'film'
   | 'mocha' | 'botani' | 'sampanye' | 'romansa' | 'biru' | 'burgundi'
   | 'kakao' | 'dongeng' | 'mauve' | 'lavender' | 'tanah' | 'hutan'
+  | 'merpati' | 'senja' | 'malam'
 
 /** Catalogue grouping, independent of the pricing tier (mirrors templates.collection in the DB). */
-export type Collection = 'klasik' | 'animasi' | 'foto' | 'ilustrasi'
+export type Collection = 'klasik' | 'animasi' | 'foto' | 'ilustrasi' | 'cerita'
 export const COLLECTIONS: { key: Collection; label: string; desc: string }[] = [
   { key: 'klasik', label: 'Klasik & Adat', desc: 'Ornamen, motif nusantara, minimalis' },
   { key: 'animasi', label: 'Animasi 3D & Pixel', desc: 'Sampul interaktif yang bisa dimainkan' },
   { key: 'foto', label: 'Foto Editorial', desc: 'Foto prewedding sebagai fokus utama' },
   { key: 'ilustrasi', label: 'Ilustrasi Pasangan', desc: 'Ilustrasi mempelai orisinal, tanpa foto' },
+  { key: 'cerita', label: 'Cerita Bergerak', desc: 'Adegan buku cerita beranimasi, seperti video' },
 ]
 
 export type Theme = {
@@ -26,7 +28,7 @@ export type Theme = {
   kind?: string
   /** 'photo' (16–18) / 'editorial' (19–24): photo-centric layouts with a labelled bottom nav.
    *  'illus' (25–30): section bands like 1–15, with an original couple illustration instead of photos. */
-  family?: 'photo' | 'editorial' | 'illus'
+  family?: 'photo' | 'editorial' | 'illus' | 'story'
   /** photo family: script font for accents & solid colour shown when a photo slot is empty */
   script?: string
   photoFallback?: string
@@ -276,6 +278,32 @@ export const THEMES: Theme[] = [
     thumb: { bg: '#3E5949', fg: '#E4D2B2', font: F.marcellus, size: 24 },
   },
 ]
+
+
+// ---- 31–33 · Cerita Bergerak (Motion Story, after the business team's motion reference) ----
+THEMES.push(
+  {
+    slug: 'merpati', no: '31', name: 'Merpati Cinta', tier: 'premium', collection: 'cerita', family: 'story', kind: 'Buku cerita bergerak: merpati & cincin, stiker doodle pink',
+    bg: '#FBF1DC', text: '#6E2148', muted: '#8A4A6B', accent: '#A0175E', onAccent: '#FBF1DC', surface: '#FFFAF0', border: '#F2CFDB',
+    head: F.yellowtail, body: F.mali, names: F.yellowtail, namesStyle: { fontWeight: 400 },
+    radius: 20, btnRadius: 999, hero: '#F6B6C9', heroText: '#6E2148', ornament: '#E2678F',
+    thumb: { bg: '#FBF1DC', fg: '#A0175E', font: F.yellowtail, size: 34 },
+  },
+  {
+    slug: 'senja', no: '32', name: 'Senja Taman', tier: 'premium', collection: 'cerita', family: 'story', kind: 'Buku cerita bergerak: taman saat senja, nuansa peach',
+    bg: '#FCEEE2', text: '#5E3022', muted: '#7E5141', accent: '#8E3B27', onAccent: '#FCEEE2', surface: '#FFF8F1', border: '#F0CDBB',
+    head: F.yellowtail, body: F.mali, names: F.yellowtail, namesStyle: { fontWeight: 400 },
+    radius: 20, btnRadius: 999, hero: '#F7BFA6', heroText: '#5E3022', ornament: '#DD7A5B',
+    thumb: { bg: '#F9C7A6', fg: '#8E3B27', font: F.yellowtail, size: 34 },
+  },
+  {
+    slug: 'malam', no: '33', name: 'Malam Berbintang', tier: 'premium', collection: 'cerita', family: 'story', kind: 'Buku cerita bergerak: malam berbintang, emas di atas navy',
+    bg: '#1C2546', text: '#EDE7D8', muted: '#C9C3D8', accent: '#F4D98C', onAccent: '#1C2546', surface: '#252F57', border: '#3A4677',
+    head: F.yellowtail, body: F.mali, names: F.yellowtail, namesStyle: { fontWeight: 400 },
+    radius: 20, btnRadius: 999, hero: '#252F57', heroText: '#F4D98C', ornament: '#F0C75E',
+    thumb: { bg: '#1C2546', fg: '#F4D98C', font: F.yellowtail, size: 34 },
+  },
+)
 
 export const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.slug, t])) as Record<ThemeSlug, Theme>
 

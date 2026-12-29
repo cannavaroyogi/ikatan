@@ -257,7 +257,7 @@ func TestIDORAndPublishRules(t *testing.T) {
 	if st, out := a.do("POST", "/v1/invitations/"+inv+"/publish", nil); st != 403 || errCode(out) != "TEMPLATE_REQUIRES_PREMIUM" {
 		t.Fatalf("premium gating: %d %v", st, out)
 	}
-	for _, slug := range []string{"kakao", "dongeng", "mauve", "lavender", "tanah", "hutan"} {
+	for _, slug := range []string{"kakao", "dongeng", "mauve", "lavender", "tanah", "hutan", "merpati", "senja", "malam"} {
 		if st, out := a.do("PUT", "/v1/invitations/"+inv+"/template", map[string]any{"template": slug}); st != 200 || out["requires_premium"] != true {
 			t.Fatalf("illustrated template %s: %d %v", slug, st, out)
 		}
@@ -269,7 +269,7 @@ func TestIDORAndPublishRules(t *testing.T) {
 		for _, x := range list {
 			cols[x.(map[string]any)["collection"].(string)]++
 		}
-		if len(list) != 30 || cols["klasik"] != 10 || cols["animasi"] != 5 || cols["foto"] != 9 || cols["ilustrasi"] != 6 {
+		if len(list) != 33 || cols["klasik"] != 10 || cols["animasi"] != 5 || cols["foto"] != 9 || cols["ilustrasi"] != 6 || cols["cerita"] != 3 {
 			t.Fatalf("catalog collections: %d %v", len(list), cols)
 		}
 	}

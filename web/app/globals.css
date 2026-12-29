@@ -313,3 +313,86 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px }
 .paper { background-image: radial-gradient(rgba(117,75,58,.08) 1px, transparent 1px); background-size: 7px 7px; }
 .ov-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start }
 @media (max-width: 960px) { .ov-split { grid-template-columns: minmax(0, 1fr) } }
+
+/* ---------- Motion Story (themes 31–33): scene choreography ----------
+   .st-a elements wait (paused on their first keyframe) until their .st-scene gets .in, then play once with
+   their own --d delay. Idle loops (.st-float, .st-twinkle, …) run on inner wrappers so they never fight the
+   entrance transform. Only transform / opacity / clip-path / stroke-dashoffset are animated. */
+.st { --st-ease: cubic-bezier(.22, 1, .36, 1); --st-back: cubic-bezier(.34, 1.56, .64, 1); --st-io: cubic-bezier(.65, 0, .35, 1) }
+.st-a { animation-duration: .9s; animation-timing-function: var(--st-ease); animation-delay: var(--d, 0ms); animation-fill-mode: both; animation-play-state: paused }
+.st-scene.in .st-a { animation-play-state: running }
+.st-pop { animation-name: st-pop; animation-duration: .75s; animation-timing-function: var(--st-back) }
+.st-rise { animation-name: st-rise }
+.st-fade { animation-name: st-fade; animation-duration: .8s }
+.st-write { animation-name: st-write; animation-duration: 1.4s; animation-timing-function: var(--st-io); padding: 0 .12em }
+.st-draw { stroke-dasharray: 1; animation-name: st-draw; animation-duration: 1.6s; animation-timing-function: var(--st-io) }
+.st-camzoom { animation-name: st-camzoom; animation-duration: 2.6s; animation-timing-function: var(--st-io) }
+.st-pan { animation-name: st-pan; animation-duration: 4.6s; animation-timing-function: var(--st-io) }
+.st-swing { animation-name: st-swing; animation-duration: 1.9s; animation-timing-function: linear }
+.st-swingR { animation-name: st-swingR; animation-duration: 1.9s; animation-timing-function: linear }
+.st-drop { animation-name: st-drop; animation-duration: 1s; animation-timing-function: var(--st-back) }
+.st-slideR { animation-name: st-slideR }
+.st-catin { animation-name: st-catin; animation-duration: 2.4s; animation-timing-function: cubic-bezier(.4, 0, .3, 1) }
+.st-roll { animation-name: st-roll; animation-duration: 1.6s; transform-box: fill-box; transform-origin: center }
+.st-scene.in .st-catin .st-leg { animation: st-leg .34s ease-in-out 6 alternate both; animation-delay: var(--d, 0ms) }
+.st-scene.in .st-catin .st-leg-b { animation-direction: alternate-reverse }
+.st-catwalk { animation: st-bob .34s ease-in-out infinite alternate }
+.st-scene.in .st-catwalk { animation-iteration-count: 7 }
+
+/* idle loops */
+.st-float { animation: st-floaty 4.2s ease-in-out infinite }
+.st-twinkle { animation: st-twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
+.st-spinslow { animation: st-spin 14s linear infinite }
+.st-bob { animation: st-floaty 5s ease-in-out infinite }
+.st-sway { animation: st-sway 5.5s ease-in-out infinite }
+.st-grass { animation: st-sway 3.2s ease-in-out infinite }
+.st-tail { animation: st-tail 2.2s ease-in-out infinite }
+.st-blink { animation: st-blink 4.6s infinite; transform-box: fill-box; transform-origin: center }
+.st-wing { animation: st-flap .42s ease-in-out infinite alternate }
+.st-ringswing { animation: st-ringswing 3.6s ease-in-out infinite }
+.st-glint { animation: st-twinkle 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
+.st-glow { animation: st-glow 3.4s ease-in-out infinite }
+.st-sun { animation: st-floaty 7s ease-in-out infinite }
+.st-heartup { animation: st-heartup 4.5s ease-in infinite; opacity: 0 }
+.st-lid { animation: st-lid 3.8s var(--st-back, ease) infinite; transform-box: view-box }
+.st-cta { animation: st-breathe 2.8s ease-in-out 2.6s infinite }
+.st-cta:hover { filter: brightness(1.08) }
+.st-cta:focus-visible { outline: 3px solid currentColor; outline-offset: 3px }
+.st-shine { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.45) 50%, transparent 65%); transform: translateX(-120%); pointer-events: none }
+.st-scene.in .st-shine { animation: st-shine 3.2s ease-in-out 1.6s infinite }
+
+@keyframes st-pop { 0% { opacity: 0; transform: scale(.2) rotate(-18deg) } 70% { opacity: 1; transform: scale(1.12) rotate(4deg) } 100% { opacity: 1; transform: scale(1) rotate(0) } }
+@keyframes st-rise { from { opacity: 0; transform: translateY(26px) } to { opacity: 1; transform: none } }
+@keyframes st-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes st-write { from { clip-path: inset(-20% 100% -20% 0); opacity: 1 } to { clip-path: inset(-20% -4% -20% 0); opacity: 1 } }
+@keyframes st-draw { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@keyframes st-camzoom { 0% { transform: scale(2.3) translateY(4%) } 30% { transform: scale(2.3) translateY(4%) } 100% { transform: none } }
+@keyframes st-pan { 0% { transform: translateX(0) scale(1.54) } 48% { transform: translateX(-54%) scale(1.54) } 62% { transform: translateX(-54%) scale(1.54) } 100% { transform: translateX(0) scale(1) } }
+@keyframes st-swing { 0% { opacity: 0; transform: translateY(-60px) rotate(-16deg) } 18% { opacity: 1; transform: translateY(0) rotate(-16deg) } 38% { transform: rotate(11deg) } 56% { transform: rotate(-6deg) } 72% { transform: rotate(3deg) } 86% { transform: rotate(-1deg) } 100% { opacity: 1; transform: rotate(0) } }
+@keyframes st-swingR { 0% { opacity: 0; transform: translateY(-60px) rotate(16deg) } 18% { opacity: 1; transform: translateY(0) rotate(16deg) } 38% { transform: rotate(-11deg) } 56% { transform: rotate(6deg) } 72% { transform: rotate(-3deg) } 86% { transform: rotate(1deg) } 100% { opacity: 1; transform: rotate(0) } }
+@keyframes st-drop { 0% { opacity: 0; transform: translateY(-50px) } 100% { opacity: 1; transform: none } }
+@keyframes st-slideR { from { opacity: 0; transform: translateX(40px) rotate(8deg) } to { opacity: 1; transform: none } }
+@keyframes st-catin { from { transform: translateX(-260px) } to { transform: none } }
+@keyframes st-roll { 0% { opacity: 0; transform: translateX(60px) rotate(240deg) } 100% { opacity: 1; transform: none } }
+@keyframes st-leg { from { transform: rotate(-16deg) } to { transform: rotate(16deg) } }
+@keyframes st-bob { from { transform: translateY(0) } to { transform: translateY(-2px) } }
+@keyframes st-floaty { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
+@keyframes st-twinkle { 0%, 100% { transform: scale(1) rotate(0); opacity: 1 } 50% { transform: scale(.6) rotate(20deg); opacity: .55 } }
+@keyframes st-spin { to { transform: rotate(360deg) } }
+@keyframes st-sway { 0%, 100% { transform: rotate(-1.6deg) } 50% { transform: rotate(1.6deg) } }
+@keyframes st-tail { 0%, 100% { transform: rotate(-8deg) } 50% { transform: rotate(14deg) } }
+@keyframes st-blink { 0%, 92%, 100% { transform: scaleY(1) } 95% { transform: scaleY(.1) } }
+@keyframes st-flap { from { transform: scaleX(1) } to { transform: scaleX(.35) } }
+@keyframes st-ringswing { 0%, 100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
+@keyframes st-glow { 0%, 100% { opacity: .65 } 50% { opacity: 1 } }
+@keyframes st-heartup { 0% { opacity: 0; transform: translateY(40px) scale(.6) } 15% { opacity: .9 } 100% { opacity: 0; transform: translateY(-140px) scale(1.1) } }
+@keyframes st-lid { 0%, 70%, 100% { transform: none } 78% { transform: translateY(-8px) rotate(-8deg) } 86% { transform: translateY(-2px) rotate(-2deg) } }
+@keyframes st-breathe { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.045) } }
+@keyframes st-shine { 0% { transform: translateX(-120%) } 45%, 100% { transform: translateX(120%) } }
+
+@media (prefers-reduced-motion: reduce) {
+  .st .st-a { animation: none !important; opacity: 1 !important; clip-path: none !important; stroke-dashoffset: 0 !important; transform: none !important }
+  .st .st-float, .st .st-twinkle, .st .st-spinslow, .st .st-bob, .st .st-sway, .st .st-grass, .st .st-tail, .st .st-blink, .st .st-wing,
+  .st .st-ringswing, .st .st-glint, .st .st-glow, .st .st-sun, .st .st-lid, .st .st-cta, .st .st-catwalk, .st .st-leg, .st-scene.in .st-shine { animation: none !important }
+  .st .st-heartup { display: none }
+}

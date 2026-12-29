@@ -6,6 +6,7 @@ import { EditorialClosing, EditorialTop } from './editorial'
 import { CoupleArt, brideHijab } from './art'
 import { IllusDecor } from './covers/illus'
 import { COVERS } from './covers'
+import { StoryBlock, StoryClosing, StoryTop } from './story/StoryView'
 import { getTheme, isPhotoFamily, type Theme } from './themes'
 import { BandBackdrop, Divider, Particles, TitleMotif, bandOf, bandTheme, lookOf, type BandKind, type Look, type SectionKey } from './look'
 import { BRIDE, GROOM, Sprite } from './covers/premium'
@@ -73,6 +74,7 @@ export default function InvitationView(p: Props) {
   const pos: CSSProperties = p.embedded ? { position: 'absolute' } : { position: 'fixed' }
   const photo = isPhotoFamily(t)
   const editorial = t.family === 'editorial'
+  const story = t.family === 'story'
   const look = lookOf(t)
   const band = (k: SectionKey, node: (tt: Theme) => ReactNode, particles = false) => {
     const kind = bandOf(look, k)
@@ -116,7 +118,7 @@ export default function InvitationView(p: Props) {
       {p.watermark && <Watermark embedded={p.embedded} />}
 
       <main style={{ maxWidth: 520, margin: '0 auto' }}>
-        {photo ? (editorial ? <EditorialTop t={t} c={c} guest={p.guestName} mode={p.mode} slug={p.slug} token={p.token} /> : <PhotoTop t={t} c={c} guest={p.guestName} mode={p.mode} slug={p.slug} token={p.token} />) : <>
+        {story ? <StoryTop slug={t.slug} c={c} guest={p.guestName} mode={p.mode} ready={coverGone} /> : photo ? (editorial ? <EditorialTop t={t} c={c} guest={p.guestName} mode={p.mode} slug={p.slug} token={p.token} /> : <PhotoTop t={t} c={c} guest={p.guestName} mode={p.mode} slug={p.slug} token={p.token} />) : <>
           <Hero t={t} c={c} guest={p.guestName} look={look} />
           {band('couple', (tt) => <Couple t={tt} c={c} look={look} />, true)}
           {c.quote && band('quote', (tt) => <Quote t={tt} text={c.quote} look={look} />, true)}
@@ -124,10 +126,10 @@ export default function InvitationView(p: Props) {
           {c.story.length > 0 && t.slug !== 'journey' && band('story', (tt) => <Story t={tt} c={c} look={look} />)}
           {c.gallery.length > 0 && band('gallery', (tt) => <Gallery t={tt} c={c} look={look} />)}
         </>}
-        {c.rsvp_enabled && (photo ? <Rsvp t={t} {...p} /> : band('rsvp', (tt) => <Rsvp t={tt} {...p} />))}
-        {c.gifts_enabled && c.gifts.length > 0 && (c.gifts_consent || p.mode !== 'live') && (photo ? <Gifts t={t} c={c} /> : band('gifts', (tt) => <Gifts t={tt} c={c} />))}
-        {c.wishes_enabled && (photo ? <Wishes t={t} {...p} /> : band('wishes', (tt) => <Wishes t={tt} {...p} />, true))}
-        {photo ? (editorial ? <EditorialClosing t={t} c={c} mode={p.mode} /> : <PhotoClosing t={t} c={c} mode={p.mode} />) : (() => {
+        {c.rsvp_enabled && (story ? <StoryBlock slug={t.slug} kind="rsvp"><Rsvp t={t} {...p} /></StoryBlock> : photo ? <Rsvp t={t} {...p} /> : band('rsvp', (tt) => <Rsvp t={tt} {...p} />))}
+        {c.gifts_enabled && c.gifts.length > 0 && (c.gifts_consent || p.mode !== 'live') && (story ? <StoryBlock slug={t.slug} kind="gifts"><Gifts t={t} c={c} /></StoryBlock> : photo ? <Gifts t={t} c={c} /> : band('gifts', (tt) => <Gifts t={tt} c={c} />))}
+        {c.wishes_enabled && (story ? <StoryBlock slug={t.slug} kind="wishes"><Wishes t={t} {...p} /></StoryBlock> : photo ? <Wishes t={t} {...p} /> : band('wishes', (tt) => <Wishes t={tt} {...p} />, true))}
+        {story ? <StoryClosing slug={t.slug} c={c} mode={p.mode} /> : photo ? (editorial ? <EditorialClosing t={t} c={c} mode={p.mode} /> : <PhotoClosing t={t} c={c} mode={p.mode} />) : (() => {
           const ft = bandTheme(t, look, 'dark')
           return (
             <>

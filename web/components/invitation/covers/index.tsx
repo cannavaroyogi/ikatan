@@ -6,6 +6,7 @@ import { ArcadeCover, DimensiCover, KubusCover, PixelCover } from './premium'
 import { JourneyCover } from './journey'
 import { AbuCover, FilmCover, IvoryCover } from './photo'
 import { BiruCover, BotaniCover, BurgundiCover, MochaCover, RomansaCover, SampanyeCover } from './editorial'
+import { MalamCover, MerpatiCover, SenjaCover } from '../story/StoryView'
 import { DongengCover, HutanCover, KakaoCover, LavenderCover, MauveCover, TanahCover } from './illus'
 
 /** stage: rendered on a fixed 390×844 artboard and scaled to fit (layout is absolute/3D). */
@@ -40,4 +41,7 @@ export const COVERS: Record<string, { C: ComponentType<CoverProps>; stage: boole
   lavender: { C: LavenderCover, stage: false },
   tanah: { C: TanahCover, stage: false },
   hutan: { C: HutanCover, stage: false },
+  merpati: { C: MerpatiCover, stage: false },
+  senja: { C: SenjaCover, stage: false },
+  malam: { C: MalamCover, stage: false },
 }

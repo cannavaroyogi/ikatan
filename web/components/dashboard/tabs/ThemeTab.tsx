@@ -20,6 +20,7 @@ const DESC: Record<string, string> = {
   romansa: 'Lembut & romantis, kartu membulat', biru: 'Biru muted, grid asimetris', burgundi: 'Resepsi malam, panel burgundy',
   kakao: 'Ilustrasi hangat nuansa oat', dongeng: 'Buku cerita botani', mauve: 'Romantis pink-mauve', lavender: 'Sketsa & cat air lavender',
   tanah: 'Earthy, bentuk organik', hutan: 'Beskap, kebaya & batik kawung',
+  merpati: 'Merpati & cincin, stiker doodle', senja: 'Taman senja, nuansa peach', malam: 'Malam berbintang, emas & navy',
 }
 
 export function ThemeTab({ inv, setInv, content, setContent, goto }: EditorCtx) {

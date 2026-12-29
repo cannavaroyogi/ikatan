@@ -3,6 +3,7 @@ import {
   Great_Vibes, Inter_Tight, Italiana, Josefin_Sans, Lato, Lora, Manrope, Marcellus, Outfit, Pinyon_Script,
   Plus_Jakarta_Sans, Press_Start_2P, Silkscreen, Unbounded, VT323, Work_Sans,
   Playfair_Display, Alex_Brush, Montserrat, Bodoni_Moda, Mrs_Saint_Delafield, Jost, Instrument_Serif, Space_Mono,
+  Yellowtail, Mali,
 } from 'next/font/google'
 
 // Brand fonts (preloaded)
@@ -40,15 +41,20 @@ export const bodoni = Bodoni_Moda({ subsets: ['latin'], display: 'swap', preload
 export const delafield = Mrs_Saint_Delafield({ subsets: ['latin'], display: 'swap', preload: false, weight: '400', variable: '--f-delafield' })
 export const jost = Jost({ subsets: ['latin'], display: 'swap', preload: false, weight: ['400', '500'], variable: '--f-jost' })
 export const instrument = Instrument_Serif({ subsets: ['latin'], display: 'swap', preload: false, weight: '400', style: ['normal', 'italic'], variable: '--f-instrument' })
+// Motion Story (31–33): brush-script names + rounded handwritten body, after the business team's motion reference.
+export const yellowtail = Yellowtail({ subsets: ['latin'], display: 'swap', preload: false, weight: '400', variable: '--f-yellowtail' })
+export const mali = Mali({ subsets: ['latin'], display: 'swap', preload: false, weight: ['400', '500', '600'], variable: '--f-mali' })
 export const spaceMono = Space_Mono({ subsets: ['latin'], display: 'swap', preload: false, weight: ['400', '700'], variable: '--f-spacemono' })
 
 export const fontVars = [
   jakarta, cormorant, greatVibes, cinzel, caveat, pressStart, unbounded, interTight, marcellus, pinyon, lora, josefin,
   dmSerif, manrope, amiri, lato, fraunces, workSans, italiana, outfit, dmSans, bricolage, silkscreen, vt323, baloo,
-  playfair, alexBrush, montserrat, bodoni, delafield, jost, instrument, spaceMono,
+  playfair, alexBrush, montserrat, bodoni, delafield, jost, instrument, spaceMono, yellowtail, mali,
 ].map((f) => f.variable).join(' ')
 
 export const F = {
+  yellowtail: 'var(--f-yellowtail), cursive',
+  mali: 'var(--f-mali), system-ui, sans-serif',
   playfair: 'var(--f-playfair), Georgia, serif',
   alexBrush: 'var(--f-alexbrush), cursive',
   montserrat: 'var(--f-montserrat), system-ui, sans-serif',
