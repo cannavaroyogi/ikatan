@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { EditorCtx } from '../Editor'
+import { DesignCard, designKind } from '../CustomDesign'
 import type { Content, EventItem, Media } from '@/lib/types'
 import { api, ApiError, errMsg } from '@/lib/api'
 import { useToast } from '@/components/ui/Toast'
@@ -24,7 +25,9 @@ function Section({ title, desc, children, defaultOpen = true, badge }: { title: 
   )
 }
 
-export function EditTab({ inv, content: c, setContent, errors }: EditorCtx) {
+export function EditTab(ctx: EditorCtx) {
+  const { inv, content: c, setContent, errors } = ctx
+  const custom = !!designKind(inv.template)
   const set = useCallback((fn: (d: Content) => void) => setContent((cur) => { const d = structuredClone(cur); fn(d); return d }), [setContent])
   const err = (p: Path) => errors[p]
   const T = ({ label, path, value, onChange, max, placeholder, multiline, hint, type = 'text', rows = 3 }: { label: string; path: Path; value: string; onChange: (v: string) => void; max?: number; placeholder?: string; multiline?: boolean; hint?: string; type?: string; rows?: number }) => (
@@ -42,7 +45,9 @@ export function EditTab({ inv, content: c, setContent, errors }: EditorCtx) {
     <div className="stack">
       {errCount > 0 && <div role="alert" className="card" style={{ background: 'var(--danger-soft)', borderColor: '#E3B9AE', color: 'var(--danger)', padding: 14, fontWeight: 600 }}>{errCount} isian perlu diperbaiki (ditandai merah).</div>}
 
-      <Section title="Mempelai" desc="Nama panggilan tampil besar di sampul.">
+      {custom && <DesignCard {...ctx} />}
+
+      <Section title="Mempelai" desc={custom ? 'Nama panggilan tampil di sampul, judul tautan & kartu RSVP.' : 'Nama panggilan tampil besar di sampul.'} defaultOpen={!custom}>
         {(['bride', 'groom'] as const).map((k) => (
           <div key={k} className="stack" style={{ gap: 12 }}>
             <b className="small" style={{ color: 'var(--gold-ink)', letterSpacing: '.08em', textTransform: 'uppercase' }}>{k === 'bride' ? 'Mempelai wanita' : 'Mempelai pria'}</b>
@@ -91,11 +96,11 @@ export function EditTab({ inv, content: c, setContent, errors }: EditorCtx) {
         )}
       </Section>
 
-      <Section title="Foto & musik" desc="Foto sampul, foto mempelai, galeri (maks. 12), dan musik latar." badge={isPhotoFamily(getTheme(inv.template)) ? <span className="pill" style={{ background: '#F6EBD3', color: 'var(--gold-dark)' }}>Tema foto</span> : undefined}>
+      {!custom && <Section title="Foto & musik" desc="Foto sampul, foto mempelai, galeri (maks. 12), dan musik latar." badge={isPhotoFamily(getTheme(inv.template)) ? <span className="pill" style={{ background: '#F6EBD3', color: 'var(--gold-dark)' }}>Tema foto</span> : undefined}>
         <MediaManager invId={inv.id} content={c} set={set} errors={errors} photoTheme={isPhotoFamily(getTheme(inv.template))} />
-      </Section>
+      </Section>}
 
-      <Section title="Kata pembuka & kutipan" defaultOpen={false}>
+      {!custom && <><Section title="Kata pembuka & kutipan" defaultOpen={false}>
         {T({ label: 'Kata pembuka', path: 'opening', value: c.opening, max: 500, multiline: true, rows: 4, onChange: (v) => set((d) => { d.opening = v }) })}
         {T({ label: 'Kutipan / ayat (opsional)', path: 'quote', value: c.quote, max: 300, multiline: true, onChange: (v) => set((d) => { d.quote = v }) })}
       </Section>
@@ -112,7 +117,7 @@ export function EditTab({ inv, content: c, setContent, errors }: EditorCtx) {
           </div>
         ))}
         {c.story.length < 6 && <button className="btn btn-ghost" onClick={() => set((d) => { d.story.push({ date: '', title: '', text: '' }) })}>+ Tambah momen</button>}
-      </Section>
+      </Section></>}
 
       <Section title="Amplop digital" desc="Rekening / e-wallet untuk tanda kasih." defaultOpen={false}>
         <label className="switch"><input type="checkbox" checked={c.gifts_enabled} onChange={(e) => set((d) => { d.gifts_enabled = e.target.checked })} /><span className="track" />Tampilkan amplop digital</label>

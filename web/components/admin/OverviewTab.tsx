@@ -17,14 +17,14 @@ type Overview = {
   invites: { draft: number; active: number; expired: number; new_7: number; private: number }
   forms: { open: number; locked: number; submitted: number; cancelled: number; submitted_7: number }
   engagement: { guests: number; guests_sent: number; rsvps: number; attending: number; pax: number; wishes: number; photos: number; music: number; storage_bytes: number }
-  attention: { reported_wishes: number; stale_forms: number; locked_forms: number; paid_unpublished: number; stale_pending: number; in_review?: number; media_stuck: number; media_rejected_7: number; expiring_7: number }
+  attention: { reported_wishes: number; stale_forms: number; locked_forms: number; paid_unpublished: number; stale_pending: number; in_review?: number; sites_review?: number; media_stuck: number; media_rejected_7: number; expiring_7: number }
   top_templates: { slug: string; name: string; tier: string; collection: string; total: number; paid: number }[]
   upcoming: { id: string; slug: string; date: string; status: string; couple: string; template: string; rsvps: number }[]
   recent_orders: { invitation_slug: string; package: string; type: string; amount_idr: number; status: string; gateway: string; created_at: string }[]
 }
-export type AdminTabKey = 'ringkas' | 'formulir' | 'tema' | 'order' | 'bayar' | 'moderasi' | 'audit'
+export type AdminTabKey = 'ringkas' | 'formulir' | 'tema' | 'desain' | 'order' | 'bayar' | 'moderasi' | 'audit'
 
-const LABEL: Record<string, string> = { shopee: 'Shopee', website: 'Website', basic: 'Basic', premium: 'Premium', new: 'Pembelian baru', upgrade: 'Upgrade paket' }
+const LABEL: Record<string, string> = { shopee: 'Shopee', website: 'Website', basic: 'Basic', premium: 'Premium', custom: 'Desain Sendiri', new: 'Pembelian baru', upgrade: 'Upgrade paket' }
 const num = (n: number) => n.toLocaleString('id-ID')
 const pct = (n: number) => `${Math.round(n * 100)}%`
 const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt` : n >= 1e3 ? `${Math.round(n / 1e3)} rb` : String(n))
@@ -148,6 +148,7 @@ export function OverviewTab({ onGo }: { onGo: (t: AdminTabKey) => void }) {
     { n: a.stale_forms, text: 'formulir Shopee belum diisi pembeli lebih dari 3 hari', tab: 'formulir' as const, sev: 'gold' },
     { n: a.paid_unpublished, text: 'undangan sudah dibayar tapi belum pernah diterbitkan', tab: 'order' as const, sev: 'gold' },
     { n: a.in_review ?? 0, text: 'pembayaran uji menunggu persetujuan Anda', tab: 'order' as const, sev: 'gold' },
+    { n: a.sites_review ?? 0, text: 'desain HTML pelanggan menunggu pemeriksaan', tab: 'desain' as const, sev: 'gold' },
     { n: a.stale_pending, text: 'pembayaran tertunda lebih dari 1 jam', tab: 'order' as const, sev: 'gray' },
     { n: a.media_stuck, text: 'unggahan media tertahan di antrean (>15 menit) — cek worker', tab: null, sev: 'red' },
     { n: a.media_rejected_7, text: 'unggahan media ditolak dalam 7 hari', tab: null, sev: 'gray' },

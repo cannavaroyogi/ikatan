@@ -4,6 +4,9 @@ export const PRICES = {
   basic: { now: 25000, was: 50000 },
   premium: { now: 75000, was: 100000 },
 } as const
+/** Paket Desain Sendiri: we put the couple's own video/HTML design online. No promo framing. */
+export const CUSTOM_PRICE = 15000
+export const pkgName = (k: string) => (k === 'premium' ? 'Premium' : k === 'custom' ? 'Desain Sendiri' : 'Basic')
 export const UPGRADE_PRICE = PRICES.premium.now - PRICES.basic.now
 
 export const idr = (n: number) => n.toLocaleString('id-ID')

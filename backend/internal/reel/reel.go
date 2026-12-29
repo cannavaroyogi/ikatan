@@ -301,9 +301,16 @@ func (r *Renderer) Run(ctx context.Context) {
 		r.Poll = 4 * time.Second
 	}
 	for ctx.Err() == nil {
+		// story videos and customer video uploads share the renderer, so one loop takes turns between them
 		worked, err := r.Step(ctx)
 		if err != nil && ctx.Err() == nil {
 			slog.Error("reel step", "err", err)
+		}
+		if !worked {
+			worked, err = r.StepTranscode(ctx)
+			if err != nil && ctx.Err() == nil {
+				slog.Error("transcode step", "err", err)
+			}
 		}
 		if !worked {
 			select {
@@ -496,4 +503,133 @@ func (r *Renderer) RunCleanup(ctx context.Context) {
 		case <-time.After(wait):
 		}
 	}
+}
+
+// ---------------- customer videos ("Desain Sendiri · Video") ----------------
+
+const (
+	transcodeStale = 25 * time.Minute
+	maxPosterBytes = 5 << 20
+)
+
+// TranscodeError is a renderer verdict about the customer's file (unreadable, too long…), shown to them.
+type TranscodeError struct{ Reason string }
+
+func (e TranscodeError) Error() string { return e.Reason }
+
+// StepTranscode claims the oldest uploaded video, has the renderer convert it to a 720p H.264 MP4 plus a poster
+// frame, and stores both. It reports whether it did any work.
+func (r *Renderer) StepTranscode(ctx context.Context) (bool, error) {
+	if _, err := r.DB.Exec(ctx, `UPDATE media SET status='rejected', reject_reason='Proses video terhenti, silakan unggah ulang'
+		WHERE kind='video' AND status='transcoding' AND processing_started_at < now() - make_interval(secs => $1)`, transcodeStale.Seconds()); err != nil {
+		return false, err
+	}
+	var id uuid.UUID
+	var rawKey string
+	err := r.DB.QueryRow(ctx, `UPDATE media SET status='transcoding', processing_started_at=now()
+		WHERE id=(SELECT id FROM media WHERE kind='video' AND status='processing' ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
+		RETURNING id, raw_key`).Scan(&id, &rawKey)
+	if db.IsNoRows(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	t0 := time.Now()
+	err = r.transcode(ctx, id, rawKey)
+	var te TranscodeError
+	switch {
+	case err == nil:
+		_ = r.Store.Delete(ctx, rawKey)
+		slog.Info("video transcoded", "media", id, "seconds", int(time.Since(t0).Seconds()))
+		return true, nil
+	case ctx.Err() != nil:
+		_, _ = r.DB.Exec(context.Background(), `UPDATE media SET status='processing' WHERE id=$1 AND status='transcoding'`, id)
+		return true, nil
+	case errors.As(err, &te):
+		_ = r.Store.Delete(ctx, rawKey)
+		_, err = r.DB.Exec(ctx, `UPDATE media SET status='rejected', reject_reason=$2 WHERE id=$1`, id, te.Reason)
+		return true, err
+	default:
+		slog.Error("video transcode failed", "media", id, "err", err)
+		_ = r.Store.Delete(ctx, rawKey)
+		_, err = r.DB.Exec(ctx, `UPDATE media SET status='rejected', reject_reason='Video gagal diproses. Coba unggah ulang, atau ekspor ulang sebagai MP4.' WHERE id=$1`, id)
+		return true, err
+	}
+}
+
+func sniffVideo(head []byte) bool {
+	return len(head) >= 12 && string(head[4:8]) == "ftyp" || // MP4 / MOV
+		len(head) >= 4 && head[0] == 0x1A && head[1] == 0x45 && head[2] == 0xDF && head[3] == 0xA3 // WebM / Matroska
+}
+
+// post sends body to a renderer endpoint and returns the answer of the expected type.
+func (r *Renderer) post(ctx context.Context, endpoint, wantType string, body io.Reader, size int64, limit int64) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.Cfg.RenderURL+endpoint, body)
+	if err != nil {
+		return nil, err
+	}
+	req.ContentLength = size
+	req.Header.Set("Content-Type", "application/octet-stream")
+	hc := r.HTTP
+	if hc == nil {
+		hc = &http.Client{Timeout: 25 * time.Minute}
+	}
+	res, err := hc.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode == http.StatusUnprocessableEntity {
+		msg, _ := io.ReadAll(io.LimitReader(res.Body, 300))
+		return nil, TranscodeError{strings.TrimSpace(string(msg))}
+	}
+	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != wantType {
+		msg, _ := io.ReadAll(io.LimitReader(res.Body, 300))
+		return nil, fmt.Errorf("renderer %s %d: %s", endpoint, res.StatusCode, strings.TrimSpace(string(msg)))
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("renderer %s: answer too large", endpoint)
+	}
+	return data, nil
+}
+
+func (r *Renderer) transcode(ctx context.Context, id uuid.UUID, rawKey string) error {
+	rc, size, err := r.Store.Get(ctx, rawKey)
+	if errors.Is(err, storage.ErrNotFound) {
+		return TranscodeError{"File belum terunggah sempurna, silakan unggah ulang"}
+	}
+	if err != nil {
+		return err
+	}
+	defer rc.Close()
+	head := make([]byte, 16)
+	n, _ := io.ReadFull(rc, head)
+	if !sniffVideo(head[:n]) {
+		return TranscodeError{"Bukan file video MP4/MOV/WebM yang valid"}
+	}
+	mp4, err := r.post(ctx, "/transcode", "video/mp4", io.MultiReader(bytes.NewReader(head[:n]), rc), size, maxVideoBytes)
+	if err != nil {
+		return err
+	}
+	if len(mp4) < 1024 || string(mp4[4:8]) != "ftyp" {
+		return errors.New("renderer returned an unexpected video")
+	}
+	poster, err := r.post(ctx, "/poster", "image/jpeg", bytes.NewReader(mp4), int64(len(mp4)), maxPosterBytes)
+	if err != nil {
+		return err
+	}
+	vk, pk := "media/"+id.String()+".mp4", "media/"+id.String()+"_p.jpg"
+	if err := r.Store.Put(ctx, vk, bytes.NewReader(mp4), int64(len(mp4)), "video/mp4"); err != nil {
+		return err
+	}
+	if err := r.Store.Put(ctx, pk, bytes.NewReader(poster), int64(len(poster)), "image/jpeg"); err != nil {
+		return err
+	}
+	_, err = r.DB.Exec(ctx, `UPDATE media SET status='ready', public_path=$2, thumb_path=$3, size_bytes=$4 WHERE id=$1`, id, "/"+vk, "/"+pk, len(mp4))
+	return err
 }

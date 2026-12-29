@@ -248,8 +248,12 @@ func (s *Service) CreateOrder(ctx context.Context, owner, invID uuid.UUID, isAdm
 			if inv.IsPaid() {
 				return httpx.NewError(http.StatusConflict, "ALREADY_PAID", "Undangan ini sudah dibayar")
 			}
-			if pkg != "basic" && pkg != "premium" {
-				return httpx.Validation(map[string]string{"package": "Pilih Basic atau Premium"})
+			if pkg != "basic" && pkg != "premium" && pkg != "custom" {
+				return httpx.Validation(map[string]string{"package": "Pilih Basic, Premium, atau Desain Sendiri"})
+			}
+			// the cheap Desain Sendiri package only covers the customer's own design, not our themes
+			if pkg == "custom" && inv.TemplateTier != "custom" {
+				return httpx.Validation(map[string]string{"package": "Paket Desain Sendiri hanya untuk tema Desain Sendiri (video atau HTML)"})
 			}
 			if amount, err = price(ctx, tx, pkg); err != nil {
 				return err

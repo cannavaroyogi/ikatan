@@ -42,6 +42,8 @@ func (h *Handler) ItemRoutes(r chi.Router) {
 	r.Get("/draft", httpx.Handler(h.getDraft))
 	r.Patch("/draft", httpx.Handler(h.saveDraft))
 	r.Put("/template", httpx.Handler(h.setTemplate))
+	r.Get("/slug-check", httpx.Handler(h.slugCheck))
+	r.Put("/slug", httpx.Handler(h.setSlug))
 	r.Patch("/settings", httpx.Handler(h.settings))
 	r.Post("/publish", httpx.Handler(h.publish))
 }
@@ -204,3 +206,50 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request) error {
 }
 
 func bytesReader(b []byte) *bytes.Reader { return bytes.NewReader(b) }
+
+func (h *Handler) slugCheck(w http.ResponseWriter, r *http.Request) error {
+	id, err := ParseID(r, "id")
+	if err != nil {
+		return err
+	}
+	slug, msg := NormalizeSlug(r.URL.Query().Get("slug"))
+	if msg != "" {
+		httpx.JSON(w, http.StatusOK, map[string]any{"slug": slug, "available": false, "reason": msg})
+		return nil
+	}
+	ok, err := h.svc.SlugAvailable(r.Context(), auth.UserFrom(r.Context()).ID, id, slug)
+	if err != nil {
+		return err
+	}
+	out := map[string]any{"slug": slug, "available": ok}
+	if !ok {
+		out["reason"] = "Sudah dipakai undangan lain"
+	}
+	httpx.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (h *Handler) setSlug(w http.ResponseWriter, r *http.Request) error {
+	id, err := ParseID(r, "id")
+	if err != nil {
+		return err
+	}
+	var in struct {
+		Slug string `json:"slug"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	slug, msg := NormalizeSlug(in.Slug)
+	if msg != "" {
+		return httpx.Validation(map[string]string{"slug": msg})
+	}
+	u := auth.UserFrom(r.Context())
+	inv, old, err := h.svc.ChangeSlug(r.Context(), u.ID, id, slug)
+	if err != nil {
+		return err
+	}
+	audit.Log(r.Context(), h.db, r, &u.ID, audit.SlugChange, "invitation:"+id.String(), map[string]any{"from": old, "to": slug})
+	httpx.JSON(w, http.StatusOK, map[string]any{"invitation": inv, "old_slug": old})
+	return nil
+}

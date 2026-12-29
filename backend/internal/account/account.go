@@ -66,18 +66,19 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) error {
 	if in.Confirm != u.Email {
 		return httpx.Validation(map[string]string{"confirm": "Ketik email Anda untuk konfirmasi"})
 	}
-	rows, err := h.db.Query(r.Context(), `SELECT m.raw_key, m.public_path, m.thumb_path FROM media m JOIN invitations i ON i.id=m.invitation_id WHERE i.owner_id=$1`, u.ID)
+	rows, err := h.db.Query(r.Context(), `SELECT m.raw_key, m.public_path, m.thumb_path, m.site_files FROM media m JOIN invitations i ON i.id=m.invitation_id WHERE i.owner_id=$1`, u.ID)
 	if err != nil {
 		return err
 	}
 	type obj struct {
 		raw        string
 		pub, thumb *string
+		site       []byte
 	}
 	var objs []obj
 	for rows.Next() {
 		var o obj
-		if err := rows.Scan(&o.raw, &o.pub, &o.thumb); err != nil {
+		if err := rows.Scan(&o.raw, &o.pub, &o.thumb, &o.site); err != nil {
 			rows.Close()
 			return err
 		}
@@ -88,7 +89,7 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	for _, o := range objs {
-		upload.DeleteObjects(r, h.store, o.raw, o.pub, o.thumb)
+		upload.DeleteObjects(r.Context(), h.store, o.raw, o.pub, o.thumb, o.site)
 	}
 	audit.Log(r.Context(), h.db, r, nil, audit.DeleteAccount, "user:"+u.ID.String(), map[string]any{"invitations_media": len(objs)})
 	h.auth.LogoutCurrent(w, r)

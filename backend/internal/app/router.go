@@ -2,6 +2,8 @@ package app
 
 import (
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -35,7 +37,8 @@ func Router(d *Deps) http.Handler {
 	payH := payment.NewHandler(paySvc, d.DB, rl)
 	guestH := guest.NewHandler(cfg, d.DB, guest.NewTokens(cfg.GuestTokenSecret))
 	rsvpH := rsvp.NewHandler(d.DB, invSvc, rl)
-	upH := upload.NewHandler(d.DB, d.Store, q)
+	upH := upload.NewHandler(d.DB, d.Store, q, cfg.GuestTokenSecret)
+	siteH := &upload.ReviewHandler{DB: d.DB, Queue: q, Secret: cfg.GuestTokenSecret, BaseURL: cfg.BaseURL}
 	adminH := admin.NewHandler(d.DB)
 	accH := account.NewHandler(d.DB, d.Store, authSvc)
 	formH := orderform.NewHandler(d.DB, rl)
@@ -43,10 +46,11 @@ func Router(d *Deps) http.Handler {
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, httpx.RealIP(cfg.ClientIPHeader), httpx.Logger, httpx.Recoverer,
-		httpx.SecurityHeaders(!cfg.IsProd()), middleware.Timeout(30_000_000_000))
+		httpx.SecurityHeaders(!cfg.IsProd()), timeoutExcept(30*time.Second, "/v1/uploads/local", "/media/"))
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	r.Get("/media/{file}", upload.ServeMedia(d.Store))
+	r.Get("/media/site/{mid}/{key}/*", upload.ServeSite(d.DB, d.Store, cfg.GuestTokenSecret)) // sandboxed customer HTML
 
 	r.Route("/v1", func(r chi.Router) {
 		// Webhooks: no session, no CSRF (signature-verified instead).
@@ -93,6 +97,7 @@ func Router(d *Deps) http.Handler {
 					adminH.Routes(r)
 					r.Route("/forms", formH.AdminRoutes)
 					r.Route("/payments", payH.AdminRoutes)
+					r.Route("/sites", siteH.Routes)
 				})
 			})
 		})
@@ -139,5 +144,23 @@ func catalogTemplates(d *Deps) func(http.ResponseWriter, *http.Request) error {
 		}
 		httpx.JSON(w, http.StatusOK, map[string]any{"templates": out})
 		return rows.Err()
+	}
+}
+
+// timeoutExcept is chi's request timeout, except for large uploads and media downloads (videos), which set their own
+// read/write deadlines and may legitimately take minutes on a phone connection.
+func timeoutExcept(d time.Duration, prefixes ...string) func(http.Handler) http.Handler {
+	t := middleware.Timeout(d)
+	return func(next http.Handler) http.Handler {
+		limited := t(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			for _, p := range prefixes {
+				if strings.HasPrefix(r.URL.Path, p) {
+					next.ServeHTTP(w, r)
+					return
+				}
+			}
+			limited.ServeHTTP(w, r)
+		})
 	}
 }

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
 )
 
 // Content is the editable invitation payload stored as JSONB (drafts + versions).
@@ -37,7 +39,21 @@ type Content struct {
 	// (empty = the default sequence).
 	StoryPet    string   `json:"story_pet,omitempty"`
 	StoryScenes []string `json:"story_scenes,omitempty"`
+	// "Desain Sendiri" templates: the customer's own video or HTML design. MediaID is what the owner picked; Src and
+	// Poster are display paths, rewritten by the server from the media row at publish (never trusted from the client).
+	Custom *CustomDesign `json:"custom,omitempty"`
 }
+
+type CustomDesign struct {
+	MediaID string `json:"media_id"`
+	Src     string `json:"src,omitempty"`
+	Poster  string `json:"poster,omitempty"`
+}
+
+var (
+	customSrcRe    = regexp.MustCompile(`^/media/([0-9a-f-]{36}\.mp4|site/[0-9a-f-]{36}/(pub|[0-9]+\.[0-9a-f]{64})/index\.html)$`)
+	customPosterRe = regexp.MustCompile(`^/media/[0-9a-f-]{36}_p\.jpg$`)
+)
 
 // StoryShots are the opening shots a Motion Story invitation can play (see web/components/invitation/story/reel.tsx).
 var StoryShots = map[string]bool{"langit": true, "taman": true, "rumah": true}
@@ -205,6 +221,17 @@ func (c *Content) Validate(strict bool) map[string]string {
 	} {
 		if ph.v != "" && !mediaPhotoRe.MatchString(ph.v) {
 			f[ph.k] = "Foto tidak valid"
+		}
+	}
+	if c.Custom != nil {
+		if _, err := uuid.Parse(c.Custom.MediaID); err != nil {
+			f["custom"] = "Pilih file desain yang sudah diunggah"
+		}
+		if c.Custom.Src != "" && !customSrcRe.MatchString(c.Custom.Src) {
+			f["custom"] = "File desain tidak valid"
+		}
+		if c.Custom.Poster != "" && !customPosterRe.MatchString(c.Custom.Poster) {
+			f["custom"] = "File desain tidak valid"
 		}
 	}
 	if len(c.Gallery) > 12 {

@@ -8,7 +8,7 @@ import { api, errMsg } from '@/lib/api'
 import { rupiah } from '@/lib/format'
 import { useToast } from '@/components/ui/Toast'
 import { Modal } from '@/components/ui/Modal'
-import { PRICES, Was, idr, pct } from '@/lib/pricing'
+import { CUSTOM_PRICE, PRICES, Was, idr, pct, pkgName } from '@/lib/pricing'
 
 const METHODS: Record<string, { label: string; color: string; short: string; kind: 'va' | 'qris' | 'ewallet' }> = {
   va_bca: { label: 'BCA Virtual Account', color: '#0060AF', short: 'BCA', kind: 'va' },
@@ -27,6 +27,7 @@ export function PaymentTab({ inv, onPaid }: EditorCtx & { onPaid: () => void }) 
   const me = useMe()
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [pkg, setPkg] = useState<'basic' | 'premium'>('premium')
+  const custom = inv.template_tier === 'custom'
   const [order, setOrder] = useState<Order | null>(null)
   const [busy, setBusy] = useState(false)
   const load = useCallback(async () => {
@@ -38,7 +39,7 @@ export function PaymentTab({ inv, onPaid }: EditorCtx & { onPaid: () => void }) 
   const create = async (type: 'new' | 'upgrade') => {
     setBusy(true)
     try {
-      const r = await api<{ order: Order }>(`/v1/invitations/${inv.id}/orders`, { method: 'POST', body: type === 'new' ? { type, package: pkg } : { type, package: 'premium' } })
+      const r = await api<{ order: Order }>(`/v1/invitations/${inv.id}/orders`, { method: 'POST', body: type === 'new' ? { type, package: custom ? 'custom' : pkg } : { type, package: 'premium' } })
       setOrder(r.order)
       load()
     } catch (e) { toast(errMsg(e), 'err') } finally { setBusy(false) }
@@ -85,7 +86,26 @@ export function PaymentTab({ inv, onPaid }: EditorCtx & { onPaid: () => void }) 
           <p className="small muted" style={{ margin: '4px 0 0', lineHeight: 1.55 }}>Untuk sementara pembayaran belum dibuka untuk umum. Silakan coba lagi nanti, atau hubungi admin jika membeli lewat Shopee.</p>
         </div>
       )}
-      {!paid ? (
+      {!paid && custom ? (
+        <div className="card">
+          <div className="card-head"><div><h2>Paket Desain Sendiri</h2><p className="small muted" style={{ margin: '4px 0 0' }}>Untuk undangan dari video atau HTML buatan Anda. Sekali bayar per undangan.</p></div></div>
+          <div className="pkg on" style={{ cursor: 'default', maxWidth: 460 }}>
+            <div className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: 17 }}>Desain Sendiri</b><Radio on /></div>
+            <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-.02em' }}>Rp{idr(CUSTOM_PRICE)}</div>
+            <ul className="small" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <li className="row" style={{ gap: 8 }}>{check}{inv.template === 'desain-html' ? 'Halaman HTML Anda online di ikatan.live (dicek tim kami)' : 'Video Anda online dengan tombol putar & jeda, dikompres otomatis'}</li>
+              <li className="row" style={{ gap: 8 }}>{check}Nama tamu personal di tautan</li>
+              <li className="row" style={{ gap: 8 }}>{check}RSVP, buku ucapan &amp; amplop digital</li>
+              <li className="row" style={{ gap: 8 }}>{check}Maksimal 3x revisi setelah terbit</li>
+              <li className="row" style={{ gap: 8 }}>{check}Aktif sampai 3 bulan setelah acara</li>
+            </ul>
+          </div>
+          <div className="row" style={{ justifyContent: 'flex-end', marginTop: 18 }}>
+            <span className="muted small spacer">Total: <b style={{ color: 'var(--ink)', fontSize: 18 }}>{rupiah(CUSTOM_PRICE)}</b></span>
+            <button className="btn btn-primary" onClick={() => create('new')} disabled={busy || testing || inReview}>{busy && <span className="spinner" />}Lanjut bayar</button>
+          </div>
+        </div>
+      ) : !paid ? (
         <div className="card">
           <div className="card-head"><div><h2>Pilih paket</h2><p className="small muted" style={{ margin: '4px 0 0' }}>Sekali bayar per undangan. Harga ditentukan server, tidak ada biaya tersembunyi.</p></div></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
@@ -132,6 +152,8 @@ export function PaymentTab({ inv, onPaid }: EditorCtx & { onPaid: () => void }) 
             </div>
           </div>
         </div>
+      ) : inv.package === 'custom' ? (
+        <div className="quota premium"><span aria-hidden="true" style={{ fontSize: 22 }}>✓</span><div><b>Paket Desain Sendiri aktif</b><div className="small muted">Desain Anda siap diterbitkan, dengan maksimal {inv.revision_limit ?? 3}x revisi setelah terbit. Terima kasih!</div></div></div>
       ) : (
         <div className="quota premium"><span aria-hidden="true" style={{ fontSize: 22 }}>✓</span><div><b>Premium Package aktif</b><div className="small muted">Semua fitur terbuka. Terima kasih!</div></div></div>
       )}
@@ -145,7 +167,7 @@ export function PaymentTab({ inv, onPaid }: EditorCtx & { onPaid: () => void }) 
               <tbody>{orders.map((o) => (
                 <tr key={o.id}>
                   <td className="small">{new Date(o.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</td>
-                  <td>{o.type === 'upgrade' ? 'Upgrade → Premium' : o.package === 'premium' ? 'Premium' : 'Basic'}</td>
+                  <td>{o.type === 'upgrade' ? 'Upgrade → Premium' : pkgName(o.package)}</td>
                   <td style={{ fontWeight: 700 }}>{rupiah(o.amount_idr)}</td>
                   <td>{o.status === 'paid' ? <span className="pill pill-green">Lunas</span> : o.status === 'pending' ? <span className="pill pill-gold">Menunggu</span> : o.status === 'review' ? <span className="pill pill-gold">Menunggu persetujuan</span> : o.status === 'refunded' ? <span className="pill pill-gray">Refund</span> : o.status === 'rejected' ? <span className="pill pill-gray">Ditolak</span> : <span className="pill pill-gray">Dibatalkan</span>}</td>
                   <td style={{ textAlign: 'right' }}>{o.status === 'pending' && <button className="btn btn-ghost btn-sm" onClick={() => setOrder(o)}>Bayar</button>}</td>
@@ -225,7 +247,7 @@ function QrisSheet({ order, invId, onClose, onPaid, onReview }: { order: Order; 
       ) : (
         <div className="stack" style={{ marginTop: 10, gap: 14 }}>
           <div className="row" style={{ justifyContent: 'space-between', background: 'var(--cream-2)', padding: '12px 14px', borderRadius: 12 }}>
-            <span className="small">{order.type === 'upgrade' ? 'Upgrade Basic → Premium' : `Paket ${order.package === 'premium' ? 'Premium' : 'Basic'}`}</span>
+            <span className="small">{order.type === 'upgrade' ? 'Upgrade Basic → Premium' : `Paket ${pkgName(order.package)}`}</span>
             <b style={{ fontSize: 20 }}>{rupiah(order.amount_idr)}</b>
           </div>
           {sandbox && <div className="pill pill-gold" style={{ whiteSpace: 'normal', padding: '8px 12px', lineHeight: 1.4 }}>{order.needs_approval
@@ -286,7 +308,7 @@ function PaySheet({ order, mock, onClose, onPaid, onReview }: { order: Order | n
       ) : (
         <div className="stack" style={{ marginTop: 10, gap: 14 }}>
           <div className="row" style={{ justifyContent: 'space-between', background: 'var(--cream-2)', padding: '12px 14px', borderRadius: 12 }}>
-            <span className="small">{order.type === 'upgrade' ? 'Upgrade Basic → Premium' : `Paket ${order.package === 'premium' ? 'Premium' : 'Basic'}`}</span>
+            <span className="small">{order.type === 'upgrade' ? 'Upgrade Basic → Premium' : `Paket ${pkgName(order.package)}`}</span>
             <b style={{ fontSize: 20 }}>{rupiah(order.amount_idr)}</b>
           </div>
           {mock && <div className="pill pill-gold" style={{ whiteSpace: 'normal', padding: '8px 12px', lineHeight: 1.4 }}>{order.instructions?.message || 'Mode development: pembayaran disimulasikan.'}</div>}

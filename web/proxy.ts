@@ -13,7 +13,7 @@ export function proxy(request: NextRequest) {
     "media-src 'self' blob:",
     "font-src 'self'",
     "connect-src 'self'",
-    'frame-src https://www.google.com',
+    "frame-src 'self' https://www.google.com", // 'self': Desain Sendiri HTML pages (sandboxed, see backend upload/site.go)
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

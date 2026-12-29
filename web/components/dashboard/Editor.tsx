@@ -13,10 +13,11 @@ import InvitationView from '@/components/invitation/InvitationView'
 import { getTheme } from '@/components/invitation/themes'
 import { Modal } from '@/components/ui/Modal'
 import { Confetti } from '@/components/ui/Confetti'
-import { Was } from '@/lib/pricing'
+import { CUSTOM_PRICE, Was, idr } from '@/lib/pricing'
+import { designKind, useDesigns, withDesign } from './CustomDesign'
 import { useToast } from '@/components/ui/Toast'
 import { api, ApiError, errMsg } from '@/lib/api'
-import type { Content, Invitation } from '@/lib/types'
+import type { Content, Invitation, Media } from '@/lib/types'
 
 export type TabKey = 'edit' | 'tema' | 'tamu' | 'respon' | 'bayar' | 'atur'
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error'
@@ -29,6 +30,9 @@ export type EditorCtx = {
   errors: Record<string, string>
   goto: (t: TabKey) => void
   reload: () => Promise<void>
+  /** "Desain Sendiri" templates: the uploaded designs of the template's kind */
+  designs: Media[]
+  refreshDesigns: () => Promise<Media[]>
 }
 
 export default function Editor({ id }: { id: string }) {
@@ -51,6 +55,7 @@ export default function Editor({ id }: { id: string }) {
   const latest = useRef<Content | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inflight = useRef<Promise<boolean> | null>(null)
+  const { list: designs, refresh: refreshDesigns } = useDesigns(id, designKind(inv?.template || ''))
 
   const load = useCallback(async () => {
     try {
@@ -134,6 +139,9 @@ export default function Editor({ id }: { id: string }) {
   const paid = !!inv.paid_at
   const quotaLeft = inv.revision_limit === null ? Infinity : inv.revision_limit - inv.revisions_used
   const premiumThemeOnBasic = inv.template_tier === 'premium' && isBasic
+  const isCustomPkg = inv.package === 'custom'
+  const limited = inv.revision_limit !== null
+  const preview = designKind(inv.template) ? withDesign(content, designs) : content
 
   const doPublish = async () => {
     setConfirm(false)
@@ -152,6 +160,8 @@ export default function Editor({ id }: { id: string }) {
         else if (e.code === 'TEMPLATE_REQUIRES_PREMIUM') setUpsell('template')
         else if (e.code === 'REVISION_QUOTA_EXCEEDED') setUpsell('quota')
         else if (e.code === 'FEATURE_REQUIRES_PREMIUM') setUpsell('private')
+        else if (e.code === 'PACKAGE_CUSTOM_ONLY') { goto('tema'); toast(e.message, 'err') }
+        else if (e.code.startsWith('CUSTOM_DESIGN')) { goto('edit'); toast(e.message, 'err') }
         else if (e.fields) { setErrors(e.fields); goto('edit'); toast('Lengkapi data wajib sebelum terbit', 'err') }
         else toast(e.message, 'err')
       } else toast(errMsg(e), 'err')
@@ -161,7 +171,8 @@ export default function Editor({ id }: { id: string }) {
   const onPublishClick = () => {
     if (!paid) { goto('bayar'); toast('Pilih paket & bayar dulu untuk menerbitkan', 'info'); return }
     if (premiumThemeOnBasic) { setUpsell('template'); return }
-    if (inv.published_version > 0 && isBasic) {
+    if (isCustomPkg && !designKind(inv.template)) { goto('tema'); toast('Paket Desain Sendiri hanya untuk undangan dari desain Anda sendiri. Pilih "Desain sendiri" di tab Tema.', 'err'); return }
+    if (inv.published_version > 0 && limited) {
       if (quotaLeft <= 0) { setUpsell('quota'); return }
       setConfirm(true)
       return
@@ -172,7 +183,7 @@ export default function Editor({ id }: { id: string }) {
   const publishLabel = !paid ? 'Bayar & terbitkan' : inv.published_version === 0 ? 'Terbitkan undangan' : 'Terbitkan perubahan'
   const canPublishChanges = !paid || inv.published_version === 0 || inv.has_draft_changes || save !== 'saved'
 
-  const ctx: EditorCtx = { inv, setInv, content, setContent, errors, goto, reload: reloadInv }
+  const ctx: EditorCtx = { inv, setInv, content, setContent, errors, goto, reload: reloadInv, designs, refreshDesigns }
   const nav = [
     adminView
       ? { key: 'back', label: 'Formulir Shopee', icon: Icons.back, href: '/admin#formulir' }
@@ -181,7 +192,7 @@ export default function Editor({ id }: { id: string }) {
     { key: 'tema', label: 'Tema', icon: Icons.palette, onClick: () => goto('tema'), active: tab === 'tema', count: theme.name },
     { key: 'tamu', label: 'Daftar tamu & kirim', icon: Icons.users, onClick: () => goto('tamu'), active: tab === 'tamu' },
     { key: 'respon', label: 'RSVP & ucapan', icon: Icons.chat, onClick: () => goto('respon'), active: tab === 'respon' },
-    { key: 'bayar', label: 'Pembayaran', icon: Icons.card, onClick: () => goto('bayar'), active: tab === 'bayar', count: paid ? (isBasic ? 'Basic' : 'Premium') : 'Belum' },
+    { key: 'bayar', label: 'Pembayaran', icon: Icons.card, onClick: () => goto('bayar'), active: tab === 'bayar', count: paid ? (isCustomPkg ? 'Desain Sendiri' : isBasic ? 'Basic' : 'Premium') : 'Belum' },
     { key: 'atur', label: 'Pengaturan', icon: Icons.gear, onClick: () => goto('atur'), active: tab === 'atur' },
   ]
   const publicUrl = (typeof window !== 'undefined' ? window.location.origin : '') + '/i/' + inv.slug
@@ -201,6 +212,7 @@ export default function Editor({ id }: { id: string }) {
             <div className="row" style={{ gap: 8 }}>{statusPill(inv)}<SaveBadge s={save} onRetry={flush} /></div>
             <h1 style={{ margin: '6px 0 0', fontFamily: 'var(--serif)', fontSize: 'clamp(28px, 4vw, 38px)', lineHeight: 1.1 }}>{content.bride.nickname || 'Mempelai'} &amp; {content.groom.nickname || 'Mempelai'}</h1>
             {inv.status === 'active' && <a href={`/i/${inv.slug}`} target="_blank" rel="noopener" className="small" style={{ fontWeight: 600 }}>{publicUrl.replace(/^https?:\/\//, '')} ↗</a>}
+            <button className="small" onClick={() => goto('atur')} style={{ border: 0, background: 'none', padding: 0, marginLeft: inv.status === 'active' ? 10 : 0, color: 'var(--muted)', textDecoration: 'underline', cursor: 'pointer' }}>Ubah tautan</button>
           </div>
           <div className="row">
             <button className="btn btn-ghost" onClick={() => setPreviewOpen(true)}>Pratinjau</button>
@@ -210,7 +222,7 @@ export default function Editor({ id }: { id: string }) {
           </div>
         </div>
 
-        <QuotaBox inv={inv} onUpgrade={() => goto('bayar')} premiumThemeOnBasic={premiumThemeOnBasic} />
+        <QuotaBox inv={inv} onUpgrade={() => goto('bayar')} premiumThemeOnBasic={premiumThemeOnBasic} custom={!!designKind(inv.template)} />
 
         {tab === 'edit' || tab === 'tema' ? (
           <div className="editor-grid">
@@ -222,7 +234,7 @@ export default function Editor({ id }: { id: string }) {
               </div>
               <div className="phone">
                 <div className="phone-screen">
-                  <InvitationView template={inv.template} content={content} guestName="Nama Tamu" mode="preview" embedded watermark={premiumThemeOnBasic} />
+                  <InvitationView template={inv.template} content={preview} guestName="Nama Tamu" mode="preview" embedded watermark={premiumThemeOnBasic} />
                 </div>
               </div>
               {premiumThemeOnBasic && <span className="tiny" style={{ color: 'var(--gold-dark)', textAlign: 'center', maxWidth: 300 }}>Watermark tampil karena tema Premium dipakai di Paket Basic.</span>}
@@ -238,7 +250,7 @@ export default function Editor({ id }: { id: string }) {
       {previewOpen && (
         <div className="modal-back" style={{ padding: 0 }} onMouseDown={(e) => { if (e.target === e.currentTarget) setPreviewOpen(false) }}>
           <div style={{ position: 'relative', width: 'min(430px, 100vw)', height: 'min(900px, 100dvh)', background: '#fff', borderRadius: 24, overflow: 'hidden', animation: 'pop .3s ease' }} role="dialog" aria-modal="true" aria-label="Pratinjau undangan">
-            <InvitationView template={inv.template} content={content} guestName="Nama Tamu" mode="preview" embedded watermark={premiumThemeOnBasic} />
+            <InvitationView template={inv.template} content={preview} guestName="Nama Tamu" mode="preview" embedded watermark={premiumThemeOnBasic} />
             <button className="btn btn-dark btn-sm" style={{ position: 'absolute', top: 12, right: 12, zIndex: 70 }} onClick={() => setPreviewOpen(false)}>Tutup pratinjau</button>
           </div>
         </div>
@@ -255,17 +267,20 @@ export default function Editor({ id }: { id: string }) {
 
       <Modal open={!!upsell} onClose={() => setUpsell(null)} title={upsell === 'quota' ? 'Kuota revisi habis' : upsell === 'private' ? 'Fitur khusus Premium' : 'Tema ini khusus Premium'}>
         <p className="muted" style={{ lineHeight: 1.6 }}>
-          {upsell === 'quota' ? 'Anda sudah memakai semua revisi Paket Basic. Upgrade ke Premium untuk revisi tanpa batas sampai hari-H.'
+          {upsell === 'quota' && isCustomPkg ? 'Anda sudah memakai semua revisi Paket Desain Sendiri. Draf tetap bisa diedit, tapi tidak bisa diterbitkan ulang.'
+            : upsell === 'quota' ? 'Anda sudah memakai semua revisi Paket Basic. Upgrade ke Premium untuk revisi tanpa batas sampai hari-H.'
             : upsell === 'private' ? 'Undangan privat (hanya tamu terdaftar) tersedia di Paket Premium.'
               : `Tema ${theme.name} punya animasi eksklusif dan hanya bisa diterbitkan dengan Paket Premium. Anda tetap bisa pratinjau, atau ganti ke tema klasik.`}
         </p>
-        <div className="card" style={{ background: 'var(--brand-soft)', border: 0, padding: 16, margin: '8px 0 18px' }}>
+        {!(upsell === 'quota' && isCustomPkg) && <div className="card" style={{ background: 'var(--brand-soft)', border: 0, padding: 16, margin: '8px 0 18px' }}>
           <b>{paid ? 'Upgrade cukup bayar selisih Rp50.000' : <>Premium Package · <Was k="premium" /> Rp75.000</>}</b>
           <div className="small muted">Revisi tanpa batas · 5 tema 3D & pixel · undangan privat</div>
-        </div>
+        </div>}
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           {upsell === 'template' && <button className="btn btn-ghost" onClick={() => { setUpsell(null); goto('tema') }}>Ganti tema</button>}
-          <button className="btn btn-gold" onClick={() => { setUpsell(null); goto('bayar') }}>{paid ? 'Upgrade +Rp50.000' : 'Pilih Premium'}</button>
+          {upsell === 'quota' && isCustomPkg
+            ? <button className="btn btn-primary" onClick={() => setUpsell(null)}>Mengerti</button>
+            : <button className="btn btn-gold" onClick={() => { setUpsell(null); goto('bayar') }}>{paid ? 'Upgrade +Rp50.000' : 'Pilih Premium'}</button>}
         </div>
       </Modal>
 
@@ -281,7 +296,15 @@ function SaveBadge({ s, onRetry }: { s: SaveState; onRetry: () => void }) {
   return <span className="save-ind"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" strokeWidth="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>Draf tersimpan</span>
 }
 
-function QuotaBox({ inv, onUpgrade, premiumThemeOnBasic }: { inv: Invitation; onUpgrade: () => void; premiumThemeOnBasic: boolean }) {
+function QuotaBox({ inv, onUpgrade, premiumThemeOnBasic, custom }: { inv: Invitation; onUpgrade: () => void; premiumThemeOnBasic: boolean; custom: boolean }) {
+  if (!inv.paid_at && custom) {
+    return (
+      <div className="quota unpaid">
+        <div style={{ flex: 1, minWidth: 220 }}><b>Mode draf · gratis</b><div className="small muted">Unggah desain Anda &amp; lihat pratinjaunya. Bayar Paket Desain Sendiri Rp{idr(CUSTOM_PRICE)} saat siap menerbitkan.</div></div>
+        <button className="btn btn-primary btn-sm" onClick={onUpgrade}>Lihat paket</button>
+      </div>
+    )
+  }
   if (!inv.paid_at) {
     return (
       <div className="quota unpaid">
@@ -300,14 +323,16 @@ function QuotaBox({ inv, onUpgrade, premiumThemeOnBasic }: { inv: Invitation; on
   }
   const limit = inv.revision_limit ?? 3
   const left = Math.max(0, limit - inv.revisions_used)
+  const pkg = inv.package === 'custom' ? 'Paket Desain Sendiri' : 'Basic Package'
+  const wrongTpl = inv.package === 'custom' && !custom
   return (
     <div className={'quota ' + (left === 0 ? 'blocked' : 'basic')}>
       <div style={{ flex: 1, minWidth: 220 }}>
-        <b>{left === 0 ? 'Kuota revisi habis' : `Basic Package · sisa ${left} dari ${limit} revisi`}</b>
-        <div className="small muted">{left === 0 ? 'Draf tetap bisa diedit, tapi tidak bisa diterbitkan ulang.' : inv.published_version === 0 ? 'Terbit pertama tidak dihitung sebagai revisi.' : 'Setiap "Terbitkan perubahan" memakai 1 revisi.'}{premiumThemeOnBasic ? ' Tema Premium perlu upgrade untuk terbit.' : ''}</div>
+        <b>{left === 0 ? 'Kuota revisi habis' : `${pkg} · sisa ${left} dari ${limit} revisi`}</b>
+        <div className="small muted">{wrongTpl ? 'Paket ini khusus untuk desain Anda sendiri: pilih "Desain sendiri" di tab Tema untuk terbit. ' : ''}{left === 0 ? 'Draf tetap bisa diedit, tapi tidak bisa diterbitkan ulang.' : inv.published_version === 0 ? 'Terbit pertama tidak dihitung sebagai revisi.' : 'Setiap "Terbitkan perubahan" memakai 1 revisi.'}{premiumThemeOnBasic ? ' Tema Premium perlu upgrade untuk terbit.' : ''}</div>
       </div>
       <div className="qdots" aria-label={`${inv.revisions_used} dari ${limit} revisi terpakai`}>{Array.from({ length: limit }, (_, i) => <span key={i} className={i < inv.revisions_used ? 'used' : ''} />)}</div>
-      <button className={'btn btn-sm ' + (left === 0 ? 'btn-primary' : 'btn-gold')} onClick={onUpgrade}>Upgrade +Rp50.000</button>
+      {inv.package === 'basic' && <button className={'btn btn-sm ' + (left === 0 ? 'btn-primary' : 'btn-gold')} onClick={onUpgrade}>Upgrade +Rp50.000</button>}
     </div>
   )
 }

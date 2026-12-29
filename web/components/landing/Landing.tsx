@@ -6,7 +6,7 @@ import { MiniCover } from '@/components/invitation/MiniCover'
 import { COLLECTIONS, getTheme, type Collection } from '@/components/invitation/themes'
 import { liveTheme, useCatalog } from '@/lib/catalog'
 import { SAMPLE, SAMPLE_GUEST } from '@/lib/sample'
-import { PRICES, Was, idr, pct } from '@/lib/pricing'
+import { CUSTOM_PRICE, PRICES, Was, idr, pct } from '@/lib/pricing'
 
 const serif = 'var(--f-cormorant), Georgia, serif'
 const check = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F4A3A" strokeWidth="2" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
@@ -20,6 +20,27 @@ function Petals({ n }: { n: number }) {
           <path d="M9 0C15 6 17 14 9 22C1 14 3 6 9 0z" fill={['#D9B77E', '#E9A0B8', '#A9C2AE'][i % 3]} />
         </svg>
       ))}
+    </div>
+  )
+}
+
+/** Little illustrations for the "Desain Sendiri" card: a phone playing a video, and a page of markup. */
+function MiniPlayer() {
+  return (
+    <div aria-hidden="true" style={{ position: 'relative', height: 96, borderRadius: 12, background: 'linear-gradient(160deg, #3A2F27, #14110F)', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', left: '50%', top: '42%', transform: 'translate(-50%,-50%)', width: 34, height: 34, borderRadius: 999, background: 'rgba(255,255,255,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#14110F"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" /></svg>
+      </div>
+      <div style={{ position: 'absolute', left: 10, right: 10, bottom: 10, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.25)' }}><div style={{ width: '38%', height: '100%', borderRadius: 2, background: '#D9B77E', animation: 'fill 6s ease-in-out infinite' }} /></div>
+    </div>
+  )
+}
+function MiniCode() {
+  const line = (w: string, c: string, ml = 0) => <div style={{ height: 6, width: w, marginLeft: ml, borderRadius: 3, background: c }} />
+  return (
+    <div aria-hidden="true" style={{ height: 96, borderRadius: 12, background: '#1F2A24', padding: '12px 12px', display: 'flex', flexDirection: 'column', gap: 7, fontFamily: 'ui-monospace, monospace' }}>
+      <span style={{ fontSize: 11, color: '#D9B77E', lineHeight: 1 }}>&lt;html&gt;</span>
+      {line('70%', '#4C6B58', 10)}{line('52%', '#B9C7B5', 10)}{line('64%', '#4C6B58', 18)}{line('40%', '#D9B77E', 18)}
     </div>
   )
 }
@@ -52,7 +73,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '12px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <Logo />
           <nav className="land-nav" data-open={navOpen} aria-label="Navigasi utama">
-            {[['#cara', 'Cara kerja'], ['#tema', 'Tema'], ['#harga', 'Harga'], ['#faq', 'FAQ']].map(([h, l]) => <a key={h} href={h} onClick={() => setNavOpen(false)} style={{ textDecoration: 'none', fontWeight: 500 }}>{l}</a>)}
+            {[['#cara', 'Cara kerja'], ['#tema', 'Tema'], ['#desain-sendiri', 'Desain sendiri'], ['#harga', 'Harga'], ['#faq', 'FAQ']].map(([h, l]) => <a key={h} href={h} onClick={() => setNavOpen(false)} style={{ textDecoration: 'none', fontWeight: 500 }}>{l}</a>)}
             {!loggedIn && <Link href="/masuk" style={{ textDecoration: 'none', fontWeight: 600 }}>Masuk</Link>}
             <Link href={cta} className="btn btn-primary">{loggedIn ? 'Dashboard' : 'Mulai gratis'}</Link>
           </nav>
@@ -84,6 +105,10 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             <div className="rise d4" style={{ display: 'flex', flexWrap: 'wrap', gap: 22, fontSize: 14, color: '#4A5650' }}>
               {['Tanpa langganan', 'Pratinjau gratis', 'Tema 3D & pixel'].map((x) => <span key={x} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{check}{x}</span>)}
             </div>
+            <a href="#desain-sendiri" className="rise d4" style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 15, color: '#1F2A24', textDecoration: 'none', padding: '10px 16px 10px 10px', borderRadius: 999, background: '#FFFFFF', border: '1px solid #ECE6DC' }}>
+              <span style={{ fontSize: 12, fontWeight: 800, color: '#FFFFFF', background: '#B07A1E', padding: '4px 10px', borderRadius: 999 }}>BARU</span>
+              Sudah punya desain undangan sendiri? <b style={{ color: '#2F4A3A' }}>Kami bantu onlinekan →</b>
+            </a>
           </div>
 
           <div className="rise d2" style={{ flex: '1 1 380px', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, position: 'relative' }} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
@@ -150,6 +175,54 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
               <span style={{ fontSize: 13, fontWeight: 700, color: i === 2 ? '#D9B77E' : '#2F4A3A' }}>{m}</span>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* DESAIN SENDIRI */}
+      <section id="desain-sendiri" style={{ ...sec, display: 'flex', flexDirection: 'column', gap: 40, paddingTop: 24 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'center', alignItems: 'center' }}>
+          <Eyebrow>Dua cara, sama mudahnya</Eyebrow>
+          <h2 style={{ ...h2, maxWidth: 860 }}>Mau dari template, atau sudah punya desain undangan sendiri?</h2>
+          <p style={{ margin: 0, fontSize: 18, color: '#4A5650', maxWidth: 640, lineHeight: 1.6 }}>Desain sudah dibuatkan teman, desainer, atau dibuat sendiri? <b style={{ color: '#1F2A24' }}>Kami bantu onlinekan</b>, lengkap dengan nama tamu, RSVP, ucapan &amp; amplop digital.</p>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24 }}>
+          <div className="lift" style={{ padding: 32, borderRadius: 28, background: '#FFFFFF', border: '1px solid #ECE6DC', display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.08em', color: '#2F4A3A' }}>PILIHAN 1</span>
+            <h3 style={{ margin: 0, fontSize: 26, fontFamily: serif }}>Pilih dari template</h3>
+            <p style={{ margin: 0, color: '#4A5650', lineHeight: 1.6 }}>{THEMES.length} tema siap pakai: klasik, adat, foto editorial, ilustrasi, cerita bergerak, sampai 3D &amp; pixel. Tinggal isi data, langsung jadi.</p>
+            <div style={{ display: 'flex', gap: 8, margin: '4px 0' }} aria-hidden="true">
+              {SLIDES.slice(0, 3).map((t) => <div key={t} style={{ flex: 1, aspectRatio: '390 / 600', borderRadius: 14, overflow: 'hidden', border: '1px solid #ECE6DC' }}><MiniCover template={t} content={SAMPLE} guest={SAMPLE_GUEST} className="" style={{ width: '100%', height: '100%' }} /></div>)}
+            </div>
+            <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 15, color: '#4A5650' }}>Promo mulai <Was k="basic" style={{ color: '#7A847E' }} /> <b style={{ color: '#1F2A24', fontSize: 20 }}>Rp{idr(PRICES.basic.now)}</b></span>
+              <a href="#tema" className="lift" style={{ textDecoration: 'none', color: '#2F4A3A', fontWeight: 700, padding: '13px 22px', borderRadius: 999, border: '1.5px solid #C9D3CB' }}>Lihat tema</a>
+            </div>
+          </div>
+
+          <div className="lift" style={{ padding: 32, borderRadius: 28, background: '#2F4A3A', color: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 16, position: 'relative', overflow: 'hidden' }}>
+            <div aria-hidden="true" style={{ position: 'absolute', width: 320, height: 320, borderRadius: '50%', border: '1px dashed #4C6B58', right: -120, top: -120, animation: 'spin 50s linear infinite' }} />
+            <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.08em', color: '#D9B77E' }}>PILIHAN 2 · BARU</span>
+            <h3 style={{ margin: 0, fontSize: 26, fontFamily: serif }}>Bawa desain sendiri, kami onlinekan</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, position: 'relative' }}>
+              <div style={{ padding: 16, borderRadius: 18, background: 'rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <MiniPlayer />
+                <b>Video undangan</b>
+                <span style={{ fontSize: 14, color: '#D5DFD7', lineHeight: 1.5 }}>MP4/MOV, dengan tombol putar &amp; jeda. Dikompres otomatis agar ringan di HP tamu.</span>
+              </div>
+              <div style={{ padding: 16, borderRadius: 18, background: 'rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <MiniCode />
+                <b>Halaman HTML</b>
+                <span style={{ fontSize: 14, color: '#D5DFD7', lineHeight: 1.5 }}>File .html atau .zip. Animasi &amp; musikmu tetap jalan, dicek tim kami sebelum tayang.</span>
+              </div>
+            </div>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15 }}>
+              {['Tautan ikatan.live dengan nama tiap tamu', 'Tombol RSVP, ucapan & amplop digital', 'Maksimal 3x revisi setelah terbit'].map((x) => <li key={x} style={{ display: 'flex', gap: 10, alignItems: 'center' }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D9B77E" strokeWidth="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>{x}</li>)}
+            </ul>
+            <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 15, color: '#D5DFD7' }}>Cukup <b style={{ color: '#FFFFFF', fontSize: 26 }}>Rp{idr(CUSTOM_PRICE)}</b></span>
+              <Link href={cta} className="lift" style={{ textDecoration: 'none', background: '#D9B77E', color: '#1F2A24', fontWeight: 800, padding: '14px 24px', borderRadius: 999 }}>Onlinekan desain saya</Link>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -229,6 +302,10 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
               badge={<div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 14, background: '#E6EDE7', color: '#2F4A3A', fontSize: 15, fontWeight: 700 }}>Revisi tanpa batas</div>}
               items={[['Semua fitur Basic', true], ['Tema eksklusif 3D & pixel animasi', true, true], ['Ubah tanggal, lokasi, foto kapan saja', true], ['Undangan privat khusus tamu terdaftar', true], ['Aktif sampai 3 bulan setelah acara', true]]} />
           </div>
+          <a href="#desain-sendiri" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', padding: '20px 24px', borderRadius: 20, border: '1px solid #3A4A41', color: '#FFFFFF', textDecoration: 'none', background: 'rgba(255,255,255,0.04)' }}>
+            <span><b style={{ fontSize: 17 }}>Paket Desain Sendiri</b><span style={{ display: 'block', color: '#C9D3CB', fontSize: 14, marginTop: 4 }}>Sudah punya video atau HTML undangan? Kami onlinekan dengan nama tamu, RSVP &amp; ucapan. Maksimal 3x revisi.</span></span>
+            <b style={{ fontSize: 26, color: '#D9B77E' }}>Rp{idr(CUSTOM_PRICE)}</b>
+          </a>
           <p style={{ margin: 0, textAlign: 'center', color: '#C9D3CB', fontSize: 14 }}>Revisi dihitung setiap kali undangan yang sudah terbit diterbitkan ulang. Edit draf &amp; pratinjau tidak mengurangi kuota. Upgrade Basic → Premium cukup bayar selisih Rp50.000.</p>
         </div>
       </section>
@@ -241,6 +318,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
           ['Kuota revisi Basic habis, lalu bagaimana?', 'Anda bisa upgrade ke Premium cukup dengan membayar selisihnya (Rp50.000), dan revisi langsung tanpa batas.'],
           ['Apa bedanya tema Premium?', 'Tema Premium punya animasi 3D dan pixel, termasuk Journey Map yang bisa dimainkan tamu. Paket Basic tetap bisa mencoba pratinjaunya (dengan watermark).'],
           ['Berapa lama undangan aktif?', 'Undangan tetap bisa dibuka sampai 3 bulan setelah tanggal acara. Setelah itu data dihapus otomatis sesuai kebijakan privasi.'],
+          ['Saya sudah punya desain undangan sendiri, bisa dipakai?', `Bisa! Pilih "Desain sendiri" lalu unggah video (MP4/MOV, maks. 90 MB) atau halaman HTML (.html/.zip, maks. 20 MB). Video kami kompres otomatis dan tampil dengan tombol putar & jeda; HTML kami periksa dulu sebelum tayang. Tamu tetap mendapat nama personal, RSVP, ucapan & amplop digital. Paket Desain Sendiri Rp${idr(CUSTOM_PRICE)}.`],
           ['Bagaimana tamu mendapat nama personal?', 'Tambahkan daftar tamu (manual atau impor CSV). Setiap tamu mendapat tautan unik, tinggal klik "Kirim via WhatsApp".'],
         ].map(([q, a], i) => (
           <div key={i} style={{ border: '1px solid #ECE6DC', borderRadius: 18, background: '#FFFFFF' }}>

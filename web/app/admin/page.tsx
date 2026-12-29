@@ -8,12 +8,13 @@ import { useToast } from '@/components/ui/Toast'
 import { FormsTab } from '@/components/admin/FormsTab'
 import { OverviewTab } from '@/components/admin/OverviewTab'
 import { PaymentsTab } from '@/components/admin/PaymentsTab'
+import { SitesTab } from '@/components/admin/SitesTab'
 
-type Tpl = { id: number; slug: string; name: string; tier: 'classic' | 'premium'; collection: string; is_active: boolean; usage: number }
+type Tpl = { id: number; slug: string; name: string; tier: 'classic' | 'premium' | 'custom'; collection: string; is_active: boolean; usage: number }
 type AOrder = { id: string; invitation_slug: string; owner_email: string; type: string; package: string; amount_idr: number; status: string; gateway: string; created_at: string }
 type Log = { id: number; actor_email: string | null; action: string; target: string; ip: string; created_at: string }
 type RW = { id: string; invitation_slug: string; name: string; message: string; reported_count: number; is_hidden: boolean; created_at: string }
-type Tab = 'ringkas' | 'formulir' | 'tema' | 'order' | 'bayar' | 'moderasi' | 'audit'
+type Tab = 'ringkas' | 'formulir' | 'tema' | 'desain' | 'order' | 'bayar' | 'moderasi' | 'audit'
 
 function AdminInner({ tab, onGo }: { tab: Tab; onGo: (t: Tab) => void }) {
   const toast = useToast()
@@ -57,6 +58,7 @@ function AdminInner({ tab, onGo }: { tab: Tab; onGo: (t: Tab) => void }) {
       <h1 style={{ margin: 0, fontFamily: 'var(--serif)', fontSize: 40 }}>Admin</h1>
       {tab === 'formulir' && <FormsTab />}
       {tab === 'bayar' && <PaymentsTab />}
+      {tab === 'desain' && <SitesTab />}
       {tab === 'ringkas' && <OverviewTab onGo={onGo} />}
       {tab === 'tema' && (<>
         <p className="small muted" style={{ margin: 0 }}>Koleksi menentukan kelompok tema di katalog (beranda, editor, formulir Shopee). Tier menentukan paket yang bisa memakainya. Tema nonaktif disembunyikan dari katalog; undangan yang sudah memakainya tetap jalan. Perubahan langsung berlaku.</p>
@@ -64,8 +66,8 @@ function AdminInner({ tab, onGo }: { tab: Tab; onGo: (t: Tab) => void }) {
           <thead><tr><th>#</th><th>Tema</th><th>Koleksi</th><th>Tier</th><th>Aktif</th><th>Dipakai</th></tr></thead>
           <tbody>{tpls.map((t) => (
             <tr key={t.id}>
-              <td>{String(t.id).padStart(2, '0')}</td><td style={{ fontWeight: 600 }}>{t.name}<div className="tiny muted">{t.slug}</div></td><td><select className="input" aria-label={`Koleksi ${t.name}`} style={{ minHeight: 36, padding: '4px 8px', width: 190 }} value={t.collection} onChange={(e) => patchTpl(t, { collection: e.target.value })}>{COLLECTIONS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></td>
-              <td><select className="input" aria-label={`Tier ${t.name}`} style={{ minHeight: 36, padding: '4px 8px', width: 130 }} value={t.tier} onChange={(e) => patchTpl(t, { tier: e.target.value as Tpl['tier'] })}><option value="classic">Klasik</option><option value="premium">Premium</option></select></td>
+              <td>{String(t.id).padStart(2, '0')}</td><td style={{ fontWeight: 600 }}>{t.name}<div className="tiny muted">{t.slug}</div></td><td>{t.tier === 'custom' ? <span className="small muted">Desain sendiri</span> : <select className="input" aria-label={`Koleksi ${t.name}`} style={{ minHeight: 36, padding: '4px 8px', width: 190 }} value={t.collection} onChange={(e) => patchTpl(t, { collection: e.target.value })}>{COLLECTIONS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>}</td>
+              <td>{t.tier === 'custom' ? <span className="small muted">Paket Desain Sendiri</span> : <select className="input" aria-label={`Tier ${t.name}`} style={{ minHeight: 36, padding: '4px 8px', width: 130 }} value={t.tier} onChange={(e) => patchTpl(t, { tier: e.target.value as Tpl['tier'] })}><option value="classic">Klasik</option><option value="premium">Premium</option></select>}</td>
               <td><label className="switch"><input type="checkbox" checked={t.is_active} onChange={(e) => patchTpl(t, { is_active: e.target.checked })} /><span className="track" /><span className="sr-only">Aktif</span></label></td>
               <td>{t.usage}</td>
             </tr>
@@ -117,7 +119,7 @@ export default function AdminPage() {
   useEffect(() => { // #formulir etc. so "back" from the editor returns to the same tab
     const read = () => {
       const h = window.location.hash.slice(1) as Tab
-      if (['ringkas', 'formulir', 'tema', 'order', 'bayar', 'moderasi', 'audit'].includes(h)) setTab(h)
+      if (['ringkas', 'formulir', 'tema', 'desain', 'order', 'bayar', 'moderasi', 'audit'].includes(h)) setTab(h)
     }
     read()
     window.addEventListener('hashchange', read) // in-page links such as <a href="#order">
@@ -128,7 +130,7 @@ export default function AdminPage() {
   return (
     <Shell nav={[
       { key: 'home', label: 'Dashboard', icon: Icons.back, href: '/dashboard' },
-      it('ringkas', 'Ringkasan', Icons.home), it('formulir', 'Formulir Shopee', Icons.edit), it('tema', 'Tema & tier', Icons.palette), it('order', 'Order & refund', Icons.card), it('bayar', 'Pembayaran', Icons.gear),
+      it('ringkas', 'Ringkasan', Icons.home), it('formulir', 'Formulir Shopee', Icons.edit), it('tema', 'Tema & tier', Icons.palette), it('desain', 'Review desain HTML', Icons.shield), it('order', 'Order & refund', Icons.card), it('bayar', 'Pembayaran', Icons.gear),
       it('moderasi', 'Moderasi ucapan', Icons.chat), it('audit', 'Audit log', Icons.shield),
     ]}>
       <AdminInner tab={tab} onGo={go} />

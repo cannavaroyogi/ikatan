@@ -1,7 +1,8 @@
 # ikatan renderer
 
 Films a Motion Story invitation's opening into a vertical MP4 (720×1280, ~18 s, with the invitation's music) for
-WhatsApp/Instagram Stories. Only the worker calls it, one video at a time (`POST /render {"url": …}` → `video/mp4`);
+WhatsApp/Instagram Stories. Only the worker calls it, one video at a time (`POST /render {"url": …}` → `video/mp4`). It also
+transcodes customer videos for "Desain Sendiri · Video" (`POST /transcode` → 720p MP4, `POST /poster` → JPEG);
 it only accepts URLs of the form `$ALLOWED_ORIGIN/render/reel/<uuid>?t=…`. See `backend/internal/reel` for the queue
 and cleanup, and `web/components/invitation/story/ReelFilm.tsx` for the page it films.
 

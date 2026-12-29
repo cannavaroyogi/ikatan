@@ -7,6 +7,7 @@ import { CoupleArt, brideHijab } from './art'
 import { IllusDecor } from './covers/illus'
 import { COVERS } from './covers'
 import { StoryBlock, StoryClosing, StoryTop } from './story/StoryView'
+import CustomView, { CUSTOM_ICONS } from './custom'
 import { getTheme, isPhotoFamily, type Theme } from './themes'
 import { BandBackdrop, Divider, Particles, TitleMotif, bandOf, bandTheme, lookOf, type BandKind, type Look, type SectionKey } from './look'
 import { BRIDE, GROOM, Sprite } from './covers/premium'
@@ -32,6 +33,21 @@ type Props = {
 
 // ---------- main ----------
 export default function InvitationView(p: Props) {
+  const t = getTheme(p.template)
+  if (t.family !== 'custom') return <ThemedView {...p} />
+  // "Desain Sendiri": the couple's own video / HTML, with our RSVP, wishes & gifts in a sheet (light surface)
+  const st = { ...t, bg: '#FFFFFF', surface: '#FAF8F4', text: '#1F2A24', muted: '#4A5650', accent: '#2F4A3A', onAccent: '#FFFFFF', border: '#E6E1D8' }
+  const c = p.content
+  const css = { '--bg': st.bg, '--text': st.text, '--muted': st.muted, '--accent': st.accent, '--on-accent': st.onAccent, '--surface': st.surface, '--border': st.border, '--head': st.head, '--body': st.body, '--radius': st.radius + 'px', '--btn-radius': st.btnRadius + 'px', '--ornament': st.ornament } as CSSProperties
+  const panels = [
+    c.rsvp_enabled && { id: 'rsvp', label: 'Konfirmasi kehadiran', icon: CUSTOM_ICONS.rsvp, node: <div style={css}><Rsvp t={st} {...p} /></div> },
+    c.wishes_enabled && { id: 'ucapan', label: 'Ucapan & doa', icon: CUSTOM_ICONS.wishes, node: <div style={css}><Wishes t={st} {...p} /></div> },
+    c.gifts_enabled && c.gifts.length > 0 && (c.gifts_consent || p.mode !== 'live') && { id: 'hadiah', label: 'Kirim hadiah', icon: CUSTOM_ICONS.gifts, node: <div style={css}><Gifts t={st} c={c} /></div> },
+  ].filter((x) => !!x) as { id: string; label: string; icon: ReactNode; node: ReactNode }[]
+  return <CustomView t={t} c={c} html={t.slug === 'desain-html'} guest={p.guestName} embedded={p.embedded} mode={p.mode} panels={panels} />
+}
+
+function ThemedView(p: Props) {
   const t = getTheme(p.template)
   const c = p.content
   const cover = COVERS[t.slug] || COVERS.sage

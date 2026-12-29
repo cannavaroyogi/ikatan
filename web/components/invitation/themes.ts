@@ -8,9 +8,10 @@ export type ThemeSlug =
   | 'mocha' | 'botani' | 'sampanye' | 'romansa' | 'biru' | 'burgundi'
   | 'kakao' | 'dongeng' | 'mauve' | 'lavender' | 'tanah' | 'hutan'
   | 'merpati' | 'senja' | 'malam'
+  | 'desain-video' | 'desain-html'
 
 /** Catalogue grouping, independent of the pricing tier (mirrors templates.collection in the DB). */
-export type Collection = 'klasik' | 'animasi' | 'foto' | 'ilustrasi' | 'cerita'
+export type Collection = 'klasik' | 'animasi' | 'foto' | 'ilustrasi' | 'cerita' | 'sendiri'
 export const COLLECTIONS: { key: Collection; label: string; desc: string }[] = [
   { key: 'klasik', label: 'Klasik & Adat', desc: 'Ornamen, motif nusantara, minimalis' },
   { key: 'animasi', label: 'Animasi 3D & Pixel', desc: 'Sampul interaktif yang bisa dimainkan' },
@@ -23,12 +24,12 @@ export type Theme = {
   slug: ThemeSlug
   no: string
   name: string
-  tier: 'classic' | 'premium'
+  tier: 'classic' | 'premium' | 'custom'
   collection: Collection
   kind?: string
   /** 'photo' (16–18) / 'editorial' (19–24): photo-centric layouts with a labelled bottom nav.
    *  'illus' (25–30): section bands like 1–15, with an original couple illustration instead of photos. */
-  family?: 'photo' | 'editorial' | 'illus' | 'story'
+  family?: 'photo' | 'editorial' | 'illus' | 'story' | 'custom'
   /** photo family: script font for accents & solid colour shown when a photo slot is empty */
   script?: string
   photoFallback?: string
@@ -305,7 +306,29 @@ THEMES.push(
   },
 )
 
-export const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.slug, t])) as Record<ThemeSlug, Theme>
+/**
+ * "Desain Sendiri": not themes of ours but the customer's own video or HTML design, which we put online
+ * (Paket Desain Sendiri). Kept out of THEMES so the catalogue, counts and /tema list only our designs.
+ */
+export const CUSTOM_THEMES: Theme[] = [
+  {
+    slug: 'desain-video', no: 'V', name: 'Desain Sendiri · Video', tier: 'custom', collection: 'sendiri', family: 'custom', kind: 'Video undangan buatan Anda, dengan tombol putar & jeda',
+    bg: '#14110F', text: '#F6F1EA', muted: '#C9BFB3', accent: '#E9D3A8', onAccent: '#14110F', surface: '#FFFFFF', border: '#E6E1D8',
+    head: F.cormorant, body: F.jakarta, names: F.cormorant, namesStyle: { fontStyle: 'italic', fontWeight: 500 },
+    radius: 14, btnRadius: 999, hero: '#14110F', heroText: '#F6F1EA', ornament: '#E9D3A8',
+    thumb: { bg: '#14110F', fg: '#E9D3A8', font: F.cormorant, size: 30 },
+  },
+  {
+    slug: 'desain-html', no: 'H', name: 'Desain Sendiri · HTML', tier: 'custom', collection: 'sendiri', family: 'custom', kind: 'Halaman HTML buatan Anda (file .html atau .zip)',
+    bg: '#F4F1EC', text: '#1F2A24', muted: '#4A5650', accent: '#2F4A3A', onAccent: '#FFFFFF', surface: '#FFFFFF', border: '#E6E1D8',
+    head: F.cormorant, body: F.jakarta, names: F.cormorant, namesStyle: { fontStyle: 'italic', fontWeight: 500 },
+    radius: 14, btnRadius: 999, hero: '#2F4A3A', heroText: '#FFFFFF', ornament: '#B9C7B5',
+    thumb: { bg: '#2F4A3A', fg: '#FFFFFF', font: F.cormorant, size: 30 },
+  },
+]
+export const isCustom = (slug: string) => slug === 'desain-video' || slug === 'desain-html'
+
+export const THEME_MAP = Object.fromEntries([...THEMES, ...CUSTOM_THEMES].map((t) => [t.slug, t])) as Record<ThemeSlug, Theme>
 
 /** Photo-centric families (labelled bottom nav, photo sections). */
 export const isPhotoFamily = (t: Theme) => t.family === 'photo' || t.family === 'editorial'

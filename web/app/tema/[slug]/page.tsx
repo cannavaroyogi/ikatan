@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 
 export default async function ThemeDemo({ params, searchParams }: P) {
   const t = THEME_MAP[(await params).slug as ThemeSlug]
-  if (!t) notFound()
+  if (!t || t.family === 'custom') notFound()
   const premium = ((await getCatalogEntry(t.slug))?.tier ?? t.tier) === 'premium'
   const gaya = (await searchParams).gaya
   const style: 'veil' | 'hijab' | undefined = gaya === 'hijab' || gaya === 'veil' ? gaya : undefined

@@ -1,11 +1,12 @@
 'use client'
+import { pkgName } from '@/lib/pricing'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Shell, Icons } from '@/components/dashboard/Shell'
 import { Modal } from '@/components/ui/Modal'
 import { MiniCover } from '@/components/invitation/MiniCover'
-import { getTheme } from '@/components/invitation/themes'
+import { CUSTOM_THEMES, getTheme } from '@/components/invitation/themes'
 import { liveTheme, useCatalog } from '@/lib/catalog'
 import { api, ApiError, errMsg } from '@/lib/api'
 import { longDate } from '@/lib/format'
@@ -51,7 +52,7 @@ export default function DashboardHome() {
                 <Link key={inv.id} href={`/dashboard/${inv.id}`} className="inv-card" style={{ animation: `rise .4s ${i * 0.05}s ease both` }}>
                   <div className="mini-cover" style={{ background: t.thumb.bg }}><MiniCover template={inv.template} content={{ ...SAMPLE, bride: { ...SAMPLE.bride, nickname: inv.bride || 'Mempelai' }, groom: { ...SAMPLE.groom, nickname: inv.groom || 'Mempelai' } }} className="" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} /></div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0, flex: 1, justifyContent: 'center' }}>
-                    <div className="row">{statusPill(inv)}<span className={'pill ' + (inv.package === 'premium' ? 'pill-dark' : 'pill-gray')}>{inv.package === 'premium' ? 'Premium' : 'Basic'}</span></div>
+                    <div className="row">{statusPill(inv)}<span className={'pill ' + (inv.package === 'premium' ? 'pill-dark' : 'pill-gray')}>{pkgName(inv.package)}</span></div>
                     <b style={{ fontFamily: 'var(--serif)', fontSize: 28, lineHeight: 1.1 }}>{inv.bride || '—'} &amp; {inv.groom || '—'}</b>
                     <span className="muted small">Tema {t.name}{inv.event_date ? ' · ' + longDate(inv.event_date.slice(0, 10)) : ''}</span>
                     <span className="tiny muted">ikatan.live/i/{inv.slug}</span>
@@ -97,12 +98,12 @@ function CreateModal({ open, onClose }: { open: boolean; onClose: () => void }) 
           <label className={'field' + (fields.bride ? ' err' : '')}>Panggilan mempelai wanita<input value={bride} onChange={(e) => setBride(e.target.value)} maxLength={60} placeholder="Rani" required />{fields.bride && <span className="errtxt">{fields.bride}</span>}</label>
           <label className={'field' + (fields.groom ? ' err' : '')}>Panggilan mempelai pria<input value={groom} onChange={(e) => setGroom(e.target.value)} maxLength={60} placeholder="Dimas" required />{fields.groom && <span className="errtxt">{fields.groom}</span>}</label>
         </div>
-        <div className="field">Tema awal <span className="hint">Bisa diganti kapan saja.</span></div>
+        <div className="field">Tema awal <span className="hint">Bisa diganti kapan saja. Sudah punya desain sendiri? Pilih kartu Video atau HTML di akhir daftar.</span></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: 10, maxHeight: 300, overflowY: 'auto', padding: 4 }}>
-          {THEMES.map((t) => (
+          {[...THEMES, ...CUSTOM_THEMES].map((t) => (
             <button type="button" key={t.slug} onClick={() => setTpl(t.slug)} className={'theme-card' + (tpl === t.slug ? ' selected' : '')} aria-pressed={tpl === t.slug} title={t.name}>
               <MiniCover template={t.slug} content={{ ...SAMPLE, bride: { ...SAMPLE.bride, nickname: bride || 'Rani' }, groom: { ...SAMPLE.groom, nickname: groom || 'Dimas' } }} />
-              <span className="tiny" style={{ padding: '6px 8px', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>{t.name}{t.tier === 'premium' && <span style={{ color: 'var(--gold-ink)' }}>★</span>}</span>
+              <span className="tiny" style={{ padding: '6px 8px', fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>{t.name}{t.tier === 'premium' && <span style={{ color: 'var(--gold-ink)' }}>★</span>}{t.tier === 'custom' && <span style={{ color: 'var(--brand)' }}>Rp15rb</span>}</span>
             </button>
           ))}
         </div>

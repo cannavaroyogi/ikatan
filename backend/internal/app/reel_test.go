@@ -20,10 +20,11 @@ import (
 // fakeMP4 is enough for the worker's sanity check (an ISO-BMFF "ftyp" box at offset 4).
 var fakeMP4 = append([]byte("\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2"), make([]byte, 4096)...)
 
-// freshOTPBudget resets the per-IP OTP buckets: every test logs in from 127.0.0.1, so late tests would hit the limit.
+// freshOTPBudget resets the OTP request buckets: every test logs in from 127.0.0.1 (and some reuse an email), so
+// late tests would hit the limits that TestOTPBruteForceLocked covers on purpose.
 func freshOTPBudget() {
 	ctx := context.Background()
-	if keys, _ := deps.Redis.Keys(ctx, "rl:otp:ip*").Result(); len(keys) > 0 {
+	if keys, _ := deps.Redis.Keys(ctx, "rl:otp:*").Result(); len(keys) > 0 {
 		deps.Redis.Del(ctx, keys...)
 	}
 }

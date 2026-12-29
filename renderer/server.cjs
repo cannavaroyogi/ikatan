@@ -97,9 +97,102 @@ async function render(url, signal) {
   }
 }
 
+// ---------- customer videos ("Desain Sendiri · Video") ----------
+// POST /transcode <raw video> → 200 video/mp4 (720p H.264 + AAC, faststart) or 422 text/plain (reason for the customer)
+// POST /poster <mp4> → 200 image/jpeg (a frame near the start)
+const MAX_UPLOAD = 100 << 20
+const MAX_SECONDS = 10 * 60
+const TRANSCODE_TIMEOUT = Number(process.env.TRANSCODE_TIMEOUT_MS || 15 * 60_000)
+
+class UserError extends Error {}
+
+function run(args, signal) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(FFMPEG, args, { stdio: ['ignore', 'ignore', 'pipe'] })
+    let err = ''
+    p.stderr.on('data', (d) => { err += d; if (err.length > 200_000) err = err.slice(-100_000) })
+    const kill = () => p.kill('SIGKILL')
+    signal.addEventListener('abort', kill)
+    p.on('close', (code) => { signal.removeEventListener('abort', kill); resolve({ code, err }) })
+    p.on('error', reject)
+  })
+}
+
+async function saveBody(req, file) {
+  let n = 0
+  const out = fs.createWriteStream(file)
+  for await (const c of req) {
+    n += c.length
+    if (n > MAX_UPLOAD) { out.destroy(); throw new UserError('Video terlalu besar (maksimal 90 MB)') }
+    if (!out.write(c)) await new Promise((r) => out.once('drain', r))
+  }
+  await new Promise((r, j) => out.end((e) => (e ? j(e) : r())))
+  return n
+}
+
+async function transcode(req, signal) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-'))
+  try {
+    const input = path.join(dir, 'in'), out = path.join(dir, 'out.mp4')
+    await saveBody(req, input)
+    // probe: ffmpeg with no output prints the stream info and exits non-zero, which is fine here
+    const probe = await run(['-hide_banner', '-i', input], signal)
+    if (!/Stream #\d+:\d+.*: Video:/.test(probe.err)) throw new UserError('File ini tidak berisi video yang bisa dibaca')
+    const m = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(probe.err)
+    const secs = m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0
+    if (secs > MAX_SECONDS) throw new UserError('Durasi video maksimal 10 menit')
+    // shorter side at most 720 px, even dimensions; phones' rotation metadata is applied by ffmpeg (autorotate)
+    const scale = "scale='trunc(min(1,720/min(iw,ih))*iw/2)*2':'trunc(min(1,720/min(iw,ih))*ih/2)*2'"
+    const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-i', input, '-map', '0:v:0', '-map', '0:a:0?', '-vf', scale,
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-maxrate', '3M', '-bufsize', '6M', '-pix_fmt', 'yuv420p', '-profile:v', 'high',
+      '-c:a', 'aac', '-b:a', '128k', '-ac', '2', '-movflags', '+faststart', '-max_muxing_queue_size', '1024', out], signal)
+    if (signal.aborted) throw new Error('timeout')
+    if (r.code !== 0 || !fs.existsSync(out)) throw new UserError('Video tidak bisa diproses. Coba ekspor ulang sebagai MP4 (H.264).')
+    return { dir, file: out, seconds: Math.round(secs) }
+  } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); throw e }
+}
+
+async function poster(req, signal) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ps-'))
+  try {
+    const input = path.join(dir, 'in.mp4'), out = path.join(dir, 'p.jpg')
+    await saveBody(req, input)
+    for (const at of ['1', '0']) {
+      await run(['-hide_banner', '-loglevel', 'error', '-y', '-ss', at, '-i', input, '-frames:v', '1', '-q:v', '4', out], signal)
+      if (fs.existsSync(out) && fs.statSync(out).size > 0) return { dir, file: out }
+    }
+    throw new Error('no poster frame')
+  } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); throw e }
+}
+
+async function job(req, res, name, timeoutMs, fn, type) {
+  if (busy) { res.writeHead(429, { 'Content-Type': 'text/plain' }).end('busy'); return }
+  busy = true
+  const ac = new AbortController()
+  const timer = setTimeout(() => ac.abort(), timeoutMs)
+  res.on('close', () => { if (!res.writableEnded) ac.abort() })
+  const t0 = Date.now()
+  try {
+    const r = await fn(req, ac.signal)
+    const size = fs.statSync(r.file).size
+    log(name, { bytes: size, seconds: r.seconds, took_s: Math.round((Date.now() - t0) / 1000) })
+    res.writeHead(200, { 'Content-Type': type, 'Content-Length': size })
+    fs.createReadStream(r.file).pipe(res).on('close', () => fs.rmSync(r.dir, { recursive: true, force: true }))
+  } catch (e) {
+    const user = e instanceof UserError
+    ;(user ? log : warn)(name + ' failed', { err: String(e && e.message || e).slice(0, 300) })
+    if (!res.headersSent) res.writeHead(user ? 422 : 500, { 'Content-Type': 'text/plain; charset=utf-8' }).end(String(e && e.message || e).slice(0, 300))
+  } finally {
+    clearTimeout(timer)
+    busy = false
+  }
+}
+
 let busy = false
 const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/healthz') { res.end(busy ? 'busy' : 'ok'); return }
+  if (req.method === 'POST' && req.url === '/transcode') return job(req, res, 'transcoded', TRANSCODE_TIMEOUT, transcode, 'video/mp4')
+  if (req.method === 'POST' && req.url === '/poster') return job(req, res, 'poster', 60_000, poster, 'image/jpeg')
   if (req.method !== 'POST' || req.url !== '/render') { res.writeHead(404).end(); return }
   let body = ''
   for await (const c of req) { body += c; if (body.length > 4096) { res.writeHead(413).end(); return } }

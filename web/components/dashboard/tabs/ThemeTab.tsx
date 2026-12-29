@@ -3,7 +3,8 @@ import { useState } from 'react'
 import type { EditorCtx } from '../Editor'
 import { MiniCover } from '@/components/invitation/MiniCover'
 import { brideHijab } from '@/components/invitation/art'
-import { COLLECTIONS, getTheme, isPhotoFamily, type Collection } from '@/components/invitation/themes'
+import { COLLECTIONS, CUSTOM_THEMES, getTheme, isPhotoFamily, type Collection } from '@/components/invitation/themes'
+import { CUSTOM_PRICE, idr } from '@/lib/pricing'
 import { liveTheme, useCatalog } from '@/lib/catalog'
 import { api, errMsg } from '@/lib/api'
 import { useToast } from '@/components/ui/Toast'
@@ -39,12 +40,36 @@ export function ThemeTab({ inv, setInv, content, setContent, goto }: EditorCtx) 
     try {
       const r = await api<{ invitation: Invitation; requires_premium: boolean }>(`/v1/invitations/${inv.id}/template`, { method: 'PUT', body: { template: slug } })
       setInv(r.invitation)
-      toast(r.requires_premium ? 'Tema Premium dipasang untuk pratinjau (perlu upgrade untuk terbit)' : 'Tema diganti', r.requires_premium ? 'info' : 'ok')
+      toast(getTheme(slug).family === 'custom' ? 'Mode Desain Sendiri dipilih: unggah desain Anda di tab Edit' : r.requires_premium ? 'Tema Premium dipasang untuk pratinjau (perlu upgrade untuk terbit)' : 'Tema diganti', r.requires_premium ? 'info' : 'ok')
     } catch (e) { toast(errMsg(e), 'err') } finally { setBusy(null) }
   }
   const locked = inv.package !== 'premium'
   return (
     <div className="stack">
+      <div className="card" style={{ background: 'linear-gradient(135deg, #F3F6F1, #fff)' }}>
+        <div className="card-head">
+          <div><h2>Sudah punya desain sendiri?</h2><p className="small muted" style={{ margin: '4px 0 0', lineHeight: 1.55 }}>Bawa video atau halaman HTML undangan Anda, kami yang onlinekan lengkap dengan nama tamu, RSVP &amp; ucapan. Paket Desain Sendiri Rp{idr(CUSTOM_PRICE)}.</p></div>
+        </div>
+        <div className="theme-grid">
+          {CUSTOM_THEMES.map((t) => {
+            const sel = inv.template === t.slug
+            return (
+              <button key={t.slug} className={'theme-card' + (sel ? ' selected' : '')} onClick={() => choose(t.slug)} aria-pressed={sel} disabled={!!busy}>
+                <div style={{ position: 'relative', background: t.thumb.bg }}>
+                  <MiniCover template={t.slug} content={content} guest="Nama Tamu" />
+                  {busy === t.slug && <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span className="spinner" style={{ width: 24, height: 24, color: 'var(--brand)' }} /></div>}
+                  {sel && <span className="pill pill-green" style={{ position: 'absolute', top: 8, left: 8, fontSize: 10, background: 'var(--brand)', color: '#fff' }}>✓ DIPAKAI</span>}
+                </div>
+                <span style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <b style={{ fontSize: 14 }}>{t.name}</b>
+                  <span className="tiny muted">{t.kind}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       <div className="card">
         <div className="card-head">
           <div><h2>Pilih tema</h2><p className="small muted" style={{ margin: '4px 0 0' }}>Ganti tema tidak mengubah isi undangan. {inv.published_version > 0 ? 'Tema baru tayang setelah "Terbitkan perubahan".' : ''}</p></div>
@@ -91,7 +116,12 @@ export function ThemeTab({ inv, setInv, content, setContent, goto }: EditorCtx) 
           })}
         </div>
       </div>
-      {locked && (
+      {inv.package === 'custom' && (
+        <div className="quota basic">
+          <div style={{ flex: 1, minWidth: 220 }}><b>Paket Desain Sendiri aktif</b><div className="small muted">Paket ini khusus untuk menerbitkan desain Anda sendiri (video atau HTML). Tema dari katalog kami bisa dipratinjau, tapi tidak bisa diterbitkan dengan paket ini.</div></div>
+        </div>
+      )}
+      {locked && inv.package !== 'custom' && (
         <div className="quota basic">
           <div style={{ flex: 1, minWidth: 220 }}><b>Tema ilustrasi, 3D &amp; pixel khusus Premium</b><div className="small muted">Anda bisa mencoba &amp; pratinjau (dengan watermark). Untuk terbit, upgrade ke Premium.</div></div>
           <button className="btn btn-gold btn-sm" onClick={() => goto('bayar')}>{inv.paid_at ? 'Upgrade +Rp50.000' : 'Lihat paket'}</button>

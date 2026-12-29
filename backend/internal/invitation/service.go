@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
@@ -20,6 +21,11 @@ import (
 
 var (
 	ErrPaymentRequired         = httpx.NewError(http.StatusPaymentRequired, "PAYMENT_REQUIRED", "Selesaikan pembayaran sebelum menerbitkan undangan")
+	ErrCustomPackageOnly       = httpx.NewError(http.StatusForbidden, "PACKAGE_CUSTOM_ONLY", "Paket Desain Sendiri hanya untuk undangan dengan desain sendiri (video atau HTML). Pilih tema Desain Sendiri, atau bayar paket Basic/Premium.")
+	ErrCustomMissing           = httpx.NewError(http.StatusUnprocessableEntity, "CUSTOM_DESIGN_MISSING", "Unggah file desain undangan Anda dulu (tab Edit undangan).")
+	ErrCustomProcessing        = httpx.NewError(http.StatusConflict, "CUSTOM_DESIGN_PROCESSING", "File desain masih diproses. Tunggu sebentar lalu terbitkan lagi.")
+	ErrCustomReview            = httpx.NewError(http.StatusConflict, "CUSTOM_DESIGN_IN_REVIEW", "Desain HTML Anda sedang dicek admin. Anda akan menerima email setelah disetujui, lalu bisa diterbitkan.")
+	ErrCustomRejected          = httpx.NewError(http.StatusConflict, "CUSTOM_DESIGN_REJECTED", "Desain HTML ini tidak disetujui admin. Lihat catatannya di tab Edit undangan, perbaiki, lalu unggah ulang.")
 	ErrTemplateRequiresPremium = httpx.NewError(http.StatusForbidden, "TEMPLATE_REQUIRES_PREMIUM", "Tema ini khusus Premium Package. Upgrade untuk menerbitkan.")
 	ErrRevisionQuotaExceeded   = httpx.NewError(http.StatusConflict, "REVISION_QUOTA_EXCEEDED", "Kuota revisi Basic habis. Upgrade ke Premium untuk revisi tanpa batas.")
 	ErrFeatureRequiresPremium  = httpx.NewError(http.StatusForbidden, "FEATURE_REQUIRES_PREMIUM", "Fitur ini khusus Premium Package")
@@ -49,6 +55,9 @@ type Invitation struct {
 	Bride           string `json:"bride,omitempty"`
 	Groom           string `json:"groom,omitempty"`
 	HasDraftChanges bool   `json:"has_draft_changes"`
+	// link changes after the first publish (MaxSlugChanges); changes before it are free
+	SlugChanges     int `json:"slug_changes"`
+	SlugChangesLeft int `json:"slug_changes_left"`
 }
 
 func (i *Invitation) IsPaid() bool { return i.PaidAt != nil }
@@ -60,7 +69,7 @@ func NewService(d *db.DB) *Service { return &Service{db: d} }
 const selectCols = `i.id, i.owner_id, i.slug, i.template_id, t.slug, t.tier, i.package_code, i.status, i.is_private, i.paid_at,
 	i.revisions_used, p.revision_limit, i.published_version, i.published_at, i.event_date, i.expires_at, i.created_at, i.updated_at,
 	COALESCE(d.content->'bride'->>'nickname',''), COALESCE(d.content->'groom'->>'nickname',''),
-	COALESCE(i.published_version > 0 AND d.updated_at > i.published_at, false)`
+	COALESCE(i.published_version > 0 AND d.updated_at > i.published_at, false), i.slug_changes`
 
 const fromJoins = ` FROM invitations i
 	JOIN templates t ON t.id = i.template_id
@@ -71,10 +80,11 @@ func scanInv(row pgx.Row) (*Invitation, error) {
 	var i Invitation
 	err := row.Scan(&i.ID, &i.OwnerID, &i.Slug, &i.TemplateID, &i.TemplateSlug, &i.TemplateTier, &i.PackageCode, &i.Status, &i.IsPrivate, &i.PaidAt,
 		&i.RevisionsUsed, &i.RevisionLimit, &i.PublishedVersion, &i.PublishedAt, &i.EventDate, &i.ExpiresAt, &i.CreatedAt, &i.UpdatedAt,
-		&i.Bride, &i.Groom, &i.HasDraftChanges)
+		&i.Bride, &i.Groom, &i.HasDraftChanges, &i.SlugChanges)
 	if db.IsNoRows(err) {
 		return nil, httpx.ErrNotFound
 	}
+	i.SlugChangesLeft = max(0, MaxSlugChanges-i.SlugChanges)
 	return &i, err
 }
 
@@ -284,6 +294,9 @@ func (s *Service) Publish(ctx context.Context, owner, id uuid.UUID) (*PublishRes
 		if tierNow == "premium" && inv.PackageCode != "premium" {
 			return ErrTemplateRequiresPremium
 		}
+		if inv.PackageCode == "custom" && tierNow != "custom" {
+			return ErrCustomPackageOnly
+		}
 		if inv.IsPrivate && inv.PackageCode != "premium" {
 			return ErrFeatureRequiresPremium
 		}
@@ -301,6 +314,18 @@ func (s *Service) Publish(ctx context.Context, owner, id uuid.UUID) (*PublishRes
 		}
 		if fe := c.Validate(true); fe != nil { // server-side re-validation
 			return httpx.Validation(fe)
+		}
+		if tierNow == "custom" {
+			// the owner's own design: must be a finished (and, for HTML, approved) file of this invitation;
+			// the display paths are rebuilt here from the media row
+			if err := resolveCustom(ctx, tx, id, inv.TemplateSlug, c); err != nil {
+				return err
+			}
+			if raw, err = json.Marshal(c); err != nil {
+				return err
+			}
+		} else {
+			c.Custom = nil
 		}
 		ver := inv.PublishedVersion + 1
 		if _, err := tx.Exec(ctx, `INSERT INTO invitation_versions (invitation_id, version, template_id, content) VALUES ($1,$2,$3,$4)`,
@@ -361,7 +386,8 @@ func (s *Service) GetPublished(ctx context.Context, slug string) (*Published, er
 		FROM invitations i
 		JOIN invitation_versions v ON v.invitation_id=i.id AND v.version=i.published_version
 		JOIN templates t ON t.id=v.template_id
-		WHERE i.slug=$1 AND i.published_version > 0 AND i.status <> 'draft'`, slug).
+		WHERE i.id = COALESCE((SELECT id FROM invitations WHERE slug=$1), (SELECT invitation_id FROM invitation_slug_aliases WHERE slug=$1))
+		AND i.published_version > 0 AND i.status <> 'draft'`, slug).
 		Scan(&p.ID, &p.Slug, &p.Template, &p.Content, &p.IsPrivate, &p.Status, &p.ExpiresAt)
 	if db.IsNoRows(err) {
 		return nil, httpx.ErrNotFound
@@ -409,4 +435,155 @@ func CreatePaidDraftTx(ctx context.Context, tx pgx.Tx, owner uuid.UUID, template
 		return uuid.Nil, "", err
 	}
 	return id, slug, nil
+}
+
+// CustomKind is the media kind a "Desain Sendiri" template shows.
+func CustomKind(templateSlug string) string {
+	if templateSlug == "desain-html" {
+		return "site"
+	}
+	return "video"
+}
+
+func resolveCustom(ctx context.Context, tx pgx.Tx, inv uuid.UUID, templateSlug string, c *Content) error {
+	if c.Custom == nil {
+		return ErrCustomMissing
+	}
+	mid, err := uuid.Parse(c.Custom.MediaID)
+	if err != nil {
+		return ErrCustomMissing
+	}
+	var status string
+	var review, pub, thumb *string
+	err = tx.QueryRow(ctx, `SELECT status, review, public_path, thumb_path FROM media WHERE id=$1 AND invitation_id=$2 AND kind=$3`,
+		mid, inv, CustomKind(templateSlug)).Scan(&status, &review, &pub, &thumb)
+	if db.IsNoRows(err) {
+		return ErrCustomMissing
+	}
+	if err != nil {
+		return err
+	}
+	switch {
+	case status == "rejected":
+		return ErrCustomMissing
+	case status != "ready":
+		return ErrCustomProcessing
+	}
+	if templateSlug == "desain-html" {
+		switch {
+		case review == nil || *review == "pending":
+			return ErrCustomReview
+		case *review != "approved":
+			return ErrCustomRejected
+		}
+		c.Custom.Src, c.Custom.Poster = "/media/site/"+mid.String()+"/pub/index.html", ""
+		return nil
+	}
+	if pub == nil {
+		return ErrCustomProcessing
+	}
+	c.Custom.Src, c.Custom.Poster = *pub, ""
+	if thumb != nil {
+		c.Custom.Poster = *thumb
+	}
+	return nil
+}
+
+// ---------------- changing the link ----------------
+
+// MaxSlugChanges is how often a published invitation's link may change (before the first publish it is free).
+const MaxSlugChanges = 3
+
+var (
+	slugRe        = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	ErrSlugTaken  = httpx.NewError(http.StatusConflict, "SLUG_TAKEN", "Tautan ini sudah dipakai undangan lain. Coba variasi lain, mis. tambahkan tanggal.")
+	ErrSlugSame   = httpx.NewError(http.StatusUnprocessableEntity, "SLUG_SAME", "Ini sudah tautan undangan Anda")
+	ErrSlugQuota  = httpx.NewError(http.StatusForbidden, "SLUG_CHANGES_EXCEEDED", fmt.Sprintf("Tautan sudah diubah %d kali, batas maksimal untuk undangan yang sudah terbit.", MaxSlugChanges))
+	reservedSlugs = map[string]bool{"admin": true, "api": true, "media": true, "undangan": true, "ikatan": true, "ikatanlive": true, "test": true, "demo": true, "contoh": true}
+)
+
+// NormalizeSlug turns what the owner typed into a slug, or returns a field error.
+func NormalizeSlug(in string) (string, string) {
+	s := strings.Trim(slugClean.ReplaceAllString(strings.ToLower(strings.TrimSpace(in)), "-"), "-")
+	switch {
+	case len(s) < 3:
+		return "", "Minimal 3 karakter (huruf kecil, angka, dan tanda -)"
+	case len(s) > 40:
+		return "", "Maksimal 40 karakter"
+	case !slugRe.MatchString(s):
+		return "", "Hanya huruf kecil, angka, dan tanda -"
+	case reservedSlugs[s]:
+		return "", "Tautan ini tidak bisa dipakai"
+	}
+	return s, ""
+}
+
+// slugFree reports whether slug is unused by any other invitation, current link or old one.
+func slugFree(ctx context.Context, q db.Querier, id uuid.UUID, slug string) (bool, error) {
+	var taken bool
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM invitations WHERE slug=$1 AND id<>$2)
+		OR EXISTS (SELECT 1 FROM invitation_slug_aliases WHERE slug=$1 AND invitation_id<>$2)`, slug, id).Scan(&taken)
+	return !taken, err
+}
+
+// SlugAvailable is the live check in the settings form.
+func (s *Service) SlugAvailable(ctx context.Context, owner, id uuid.UUID, slug string) (bool, error) {
+	if _, err := s.Get(ctx, s.db, owner, id); err != nil {
+		return false, err
+	}
+	return slugFree(ctx, s.db, id, slug)
+}
+
+// ChangeSlug moves the invitation to a new link. Once published, the old link stays as an alias that redirects
+// here, so links already sent to guests (also personal ?g= links) keep working.
+func (s *Service) ChangeSlug(ctx context.Context, owner, id uuid.UUID, slug string) (*Invitation, string, error) {
+	var old string
+	err := s.db.WithTx(ctx, func(tx pgx.Tx) error {
+		inv, err := s.getForUpdate(ctx, tx, owner, id)
+		if err != nil {
+			return err
+		}
+		old = inv.Slug
+		if slug == old {
+			return ErrSlugSame
+		}
+		published := inv.PublishedVersion > 0
+		if published && inv.SlugChanges >= MaxSlugChanges {
+			return ErrSlugQuota
+		}
+		// serialise everyone touching either slug (taking the locks in a fixed order)
+		a, b := old, slug
+		if b < a {
+			a, b = b, a
+		}
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('slug:'||$1)), pg_advisory_xact_lock(hashtext('slug:'||$2))`, a, b); err != nil {
+			return err
+		}
+		if ok, err := slugFree(ctx, tx, id, slug); err != nil {
+			return err
+		} else if !ok {
+			return ErrSlugTaken
+		}
+		// taking back one of our own old links: it is the current one again
+		if _, err := tx.Exec(ctx, `DELETE FROM invitation_slug_aliases WHERE slug=$1 AND invitation_id=$2`, slug, id); err != nil {
+			return err
+		}
+		inc := 0
+		if published {
+			inc = 1
+			if _, err := tx.Exec(ctx, `INSERT INTO invitation_slug_aliases (slug, invitation_id) VALUES ($1,$2)`, old, id); err != nil {
+				return err
+			}
+		}
+		_, err = tx.Exec(ctx, `UPDATE invitations SET slug=$2, slug_changes=slug_changes+$3, updated_at=now() WHERE id=$1`, id, slug, inc)
+		if db.IsUniqueViolation(err) {
+			return ErrSlugTaken
+		}
+		return err
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	inv, err := s.Get(ctx, s.db, owner, id)
+	return inv, old, err
 }

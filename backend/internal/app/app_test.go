@@ -131,6 +131,7 @@ func errCode(m map[string]any) string {
 }
 
 func login(t *testing.T, email string) *client {
+	freshOTPBudget() // every test logs in from 127.0.0.1; the per-IP OTP limit is covered by its own test
 	c := newClient(t)
 	c.do("GET", "/v1/auth/me", nil)
 	st, out := c.do("POST", "/v1/auth/otp/request", map[string]any{"email": email, "accept_terms": true})
@@ -269,7 +270,7 @@ func TestIDORAndPublishRules(t *testing.T) {
 		for _, x := range list {
 			cols[x.(map[string]any)["collection"].(string)]++
 		}
-		if len(list) != 33 || cols["klasik"] != 10 || cols["animasi"] != 5 || cols["foto"] != 9 || cols["ilustrasi"] != 6 || cols["cerita"] != 3 {
+		if len(list) != 35 || cols["klasik"] != 10 || cols["animasi"] != 5 || cols["foto"] != 9 || cols["ilustrasi"] != 6 || cols["cerita"] != 3 || cols["sendiri"] != 2 {
 			t.Fatalf("catalog collections: %d %v", len(list), cols)
 		}
 	}

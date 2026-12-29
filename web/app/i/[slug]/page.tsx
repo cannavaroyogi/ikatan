@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import InvitationView from '@/components/invitation/InvitationView'
 import { getPublicInvitation } from '@/lib/server'
 import { Logo } from '@/components/ui/Logo'
@@ -33,6 +33,8 @@ export default async function InvitationPage({ params, searchParams }: P) {
   const [{ slug }, { g }] = await Promise.all([params, searchParams])
   const d = await getPublicInvitation(slug, g)
   if (d.state === 'notfound') notFound()
+  // an old link (the owner changed it): send guests to the current one, keeping their personal ?g= token
+  if (d.state === 'ok' && d.slug !== slug) redirect(`/i/${encodeURIComponent(d.slug)}${g ? '?g=' + encodeURIComponent(g) : ''}`)
   if (d.state === 'expired') return <Notice title="Undangan telah berakhir" text="Masa aktif undangan ini sudah selesai. Terima kasih atas doa dan perhatian Anda." />
   if (d.state === 'private') return <Notice title="Undangan khusus tamu terdaftar" text="Undangan ini bersifat privat. Silakan buka melalui tautan personal yang dikirimkan oleh mempelai." />
   return (

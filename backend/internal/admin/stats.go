@@ -77,6 +77,7 @@ type Overview struct {
 		PaidUnpub      int `json:"paid_unpublished"` // paid but never published
 		StalePending   int `json:"stale_pending"`    // pending orders > 1 hour
 		InReview       int `json:"in_review"`        // test payments waiting for admin approval
+		SitesReview    int `json:"sites_review"`     // "Desain Sendiri · HTML" uploads waiting for an admin
 		MediaStuck     int `json:"media_stuck"`      // pending/processing > 15 min
 		MediaRejected7 int `json:"media_rejected_7"`
 		Expiring7      int `json:"expiring_7"`
@@ -161,7 +162,8 @@ func (h *Handler) overview(ctx context.Context) (*Overview, error) {
 		FROM `+liveOrders+` orders`).Scan(&o.PaidOrders, &o.RevenueIDR, &rv.Today, &rv.ThisMonth, &rv.LastMonth, &rv.Last30, &rv.Prev30,
 		&rv.Orders30, &rv.Pending, &rv.PendingIDR, &rv.Refunded, &rv.RefundedIDR, &o.Attention.StalePending)
 	if err == nil {
-		err = h.db.QueryRow(ctx, `SELECT count(*) FROM orders WHERE status='review'`).Scan(&o.Attention.InReview)
+		err = h.db.QueryRow(ctx, `SELECT (SELECT count(*) FROM orders WHERE status='review'),
+			(SELECT count(*) FROM media WHERE kind='site' AND status='ready' AND review='pending')`).Scan(&o.Attention.InReview, &o.Attention.SitesReview)
 	}
 	if err != nil {
 		return nil, err

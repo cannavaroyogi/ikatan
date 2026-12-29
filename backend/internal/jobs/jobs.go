@@ -22,6 +22,7 @@ import (
 	"ikatan.live/backend/internal/platform/mail"
 	"ikatan.live/backend/internal/platform/queue"
 	"ikatan.live/backend/internal/platform/storage"
+	"ikatan.live/backend/internal/upload"
 )
 
 type Worker struct {
@@ -144,6 +145,12 @@ func (w *Worker) ProcessMedia(ctx context.Context, id uuid.UUID) error {
 	if int64(len(data)) != size || n != size {
 		return w.reject(ctx, id, rawKey, "Ukuran file tidak sesuai")
 	}
+	switch kind {
+	case "video":
+		return nil // transcoded by the render loop (reel.Renderer), never here
+	case "site":
+		return w.processSite(ctx, id, rawKey, data)
+	}
 	head := data
 	if len(head) > 64 {
 		head = head[:64]
@@ -197,6 +204,28 @@ func (w *Worker) ProcessMedia(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
+// processSite unpacks a customer's HTML page or ZIP into storage; it then waits for an admin's review.
+func (w *Worker) processSite(ctx context.Context, id uuid.UUID, rawKey string, data []byte) error {
+	files, err := upload.ExtractSite(data)
+	var se upload.SiteError
+	if errors.As(err, &se) {
+		return w.reject(ctx, id, rawKey, se.Reason)
+	}
+	if err != nil {
+		return err
+	}
+	index, err := upload.StoreSite(ctx, w.Store, id, files)
+	if err != nil {
+		return err
+	}
+	if _, err := w.DB.Exec(ctx, `UPDATE media SET status='ready', site_files=$2, review='pending' WHERE id=$1`, id, index); err != nil {
+		return err
+	}
+	_ = w.Store.Delete(ctx, rawKey)
+	slog.Info("site unpacked, waiting for review", "id", id, "files", len(files))
+	return nil
+}
+
 func (w *Worker) reject(ctx context.Context, id uuid.UUID, rawKey, reason string) error {
 	_ = w.Store.Delete(ctx, rawKey)
 	_, err := w.DB.Exec(ctx, `UPDATE media SET status='rejected', reject_reason=$2 WHERE id=$1`, id, reason)
@@ -217,7 +246,7 @@ func (w *Worker) Sweep(ctx context.Context) error {
 	}
 
 	// Retention: delete invitations (cascade: guests, rsvps, wishes, versions, media rows) N days after expiry.
-	rows, err := w.DB.Query(ctx, `SELECT m.raw_key, m.public_path, m.thumb_path FROM media m JOIN invitations i ON i.id=m.invitation_id
+	rows, err := w.DB.Query(ctx, `SELECT m.raw_key, m.public_path, m.thumb_path, m.site_files FROM media m JOIN invitations i ON i.id=m.invitation_id
 		WHERE i.status='expired' AND i.expires_at < now() - make_interval(days => $1)`, w.RetentionDays)
 	if err != nil {
 		return err
@@ -226,11 +255,13 @@ func (w *Worker) Sweep(ctx context.Context) error {
 	for rows.Next() {
 		var raw string
 		var pub, thumb *string
-		if err := rows.Scan(&raw, &pub, &thumb); err != nil {
+		var site []byte
+		if err := rows.Scan(&raw, &pub, &thumb, &site); err != nil {
 			rows.Close()
 			return err
 		}
 		keys = append(keys, raw)
+		keys = append(keys, upload.SiteFileKeys(site)...)
 		for _, p := range []*string{pub, thumb} {
 			if p != nil && len(*p) > 1 {
 				keys = append(keys, (*p)[1:])

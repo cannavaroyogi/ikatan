@@ -7,11 +7,14 @@ import { JourneyCover } from './journey'
 import { AbuCover, FilmCover, IvoryCover } from './photo'
 import { BiruCover, BotaniCover, BurgundiCover, MochaCover, RomansaCover, SampanyeCover } from './editorial'
 import { MalamCover, MerpatiCover, SenjaCover } from '../story/StoryView'
+import { CustomCover, HtmlCover } from '../custom'
 import { DongengCover, HutanCover, KakaoCover, LavenderCover, MauveCover, TanahCover } from './illus'
 
 /** stage: rendered on a fixed 390×844 artboard and scaled to fit (layout is absolute/3D). */
 export const COVERS: Record<string, { C: ComponentType<CoverProps>; stage: boolean }> = {
   sage: { C: SageCover, stage: false },
+  'desain-video': { C: CustomCover, stage: false },
+  'desain-html': { C: HtmlCover, stage: false },
   jawa: { C: JawaCover, stage: false },
   monokrom: { C: MonokromCover, stage: false },
   blush: { C: BlushCover, stage: false },
