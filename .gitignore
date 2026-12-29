@@ -1,0 +1,24 @@
+# dependencies & build output
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+/backend/bin/
+/backend/api
+/backend/worker
+/backend/_seedtmp/
+
+# Shopee marketing assets (large video/ZIP files): kept outside git
+/catalog-shopee/
+
+# secrets & local config
+.env
+.env.*
+*.local.json
+*.pem
+*.key
+
+# logs & OS noise
+*.log
+.DS_Store
+Thumbs.db

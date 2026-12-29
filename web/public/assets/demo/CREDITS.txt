@@ -1,0 +1,88 @@
+Foto demo ikatan.live (dipakai hanya untuk pratinjau tema & landing page).
+Semua foto berasal dari Unsplash melalui Wikimedia Commons dan dirilis dengan lisensi CC0 1.0 (domain publik),
+sehingga boleh dipakai, dipotong, dan diubah tanpa atribusi. Kredit tetap dicantumkan sebagai itikad baik.
+File diproses ulang (crop, resize, metadata/EXIF dihapus).
+
+cover.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Bride_and_groom_walking_in_woods_(Unsplash).jpg
+  Judul  : Bride and groom walking in woods (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: Eric Alves ericalves
+
+bride.jpg, groom.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Bride_smiles_at_groom_(Unsplash).jpg
+  Judul  : Bride smiles at groom (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: Cayton Heath cayton
+
+closing.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Alvin_Mahmudov_2016-12-11_(Unsplash).jpg
+  Judul  : Alvin Mahmudov 2016-12-11 (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: Alvin Mahmudov alvinmahmudov
+
+couple.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:11_(Unsplash).jpg
+  Judul  : 11 (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: Alvin Mahmudov alvinmahmudov
+
+event.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Sweet-scented_bouquet_(Unsplash).jpg
+  Judul  : Sweet-scented bouquet (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: chuttersnap chuttersnap
+
+story.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Floral_embrace_(Unsplash).jpg
+  Judul  : Floral embrace (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: Orio Nguyen orionguyen
+
+g1.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Bride_holds_wedding_bands_(Unsplash).jpg
+  Judul  : Bride holds wedding bands (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: Petr Ovralov petrov
+
+g2.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:22,_Bridal_bouquet_(Unsplash).jpg
+  Judul  : 22, Bridal bouquet (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: Alvin Mahmudov alvinmahmudov
+
+g3.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Bride_and_groom_on_grass_(Unsplash).jpg
+  Judul  : Bride and groom on grass (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: Gianni Scognamiglio gianniscognamiglio
+
+g4.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Chuttersnap_2016-12-17_(Unsplash).jpg
+  Judul  : Chuttersnap 2016-12-17 (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: chuttersnap chuttersnap
+
+g5.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Forest_bride_in_flowing_dress_(Unsplash).jpg
+  Judul  : Forest bride in flowing dress (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: photo-nic.co.uk nic chiro
+
+g6.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Los_Dinamos_II,_Ciudad_de_M%C3%A9xico,_Mexico_(Unsplash).jpg
+  Judul  : Los Dinamos II, Ciudad de México, Mexico (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: Jose Alfredo Lerma Contreras josealfredolc
+
+g7.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Groom_touching_wedding_band_(Unsplash).jpg
+  Judul  : Groom touching wedding band (Unsplash).jpg
+  Lisensi: CC0
+  Pembuat: Sweet Ice Cream Photography sweeticecreamphotography
+
+g8.jpg
+  Sumber : https://commons.wikimedia.org/wiki/File:Artsy_Vibes_2017-05-15_(Unsplash_HtjOSg50YnQ).jpg
+  Judul  : Artsy Vibes 2017-05-15 (Unsplash HtjOSg50YnQ).jpg
+  Lisensi: CC0
+  Pembuat: Artsy Vibes artsyvibes

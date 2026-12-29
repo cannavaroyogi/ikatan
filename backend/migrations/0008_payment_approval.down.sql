@@ -1,0 +1,10 @@
+DROP INDEX IF EXISTS orders_review_idx;
+ALTER TABLE orders DROP COLUMN reviewed_at;
+ALTER TABLE orders DROP COLUMN reviewed_by;
+ALTER TABLE orders DROP COLUMN needs_approval;
+UPDATE orders SET status = 'cancelled' WHERE status IN ('review', 'rejected');
+ALTER TABLE orders DROP CONSTRAINT orders_status_check;
+ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded'));
+ALTER TABLE payment_settings ADD COLUMN test_admin_only BOOLEAN NOT NULL DEFAULT TRUE;
+UPDATE payment_settings SET test_admin_only = (test_access = 'admins');
+ALTER TABLE payment_settings DROP COLUMN test_access;

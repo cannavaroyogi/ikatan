@@ -1,0 +1,1 @@
+{"name":"ikatan-music","private":true,"type":"module","scripts":{"build":"node render.mjs"},"dependencies":{"@breezystack/lamejs":"^1.2.7"}}

@@ -1,0 +1,33 @@
+# Default-deny ingress inside the namespace; only Traefik may reach web/api, only app pods may reach data.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny-ingress, namespace: ikatan }
+spec: { podSelector: {}, policyTypes: [Ingress] }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-traefik-to-edge, namespace: ikatan }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [ikatan-web, ikatan-api] }] }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-web-to-api, namespace: ikatan }
+spec:
+  podSelector: { matchLabels: { app: ikatan-api } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: ikatan-web } } }]
+      ports: [{ port: 8080 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-app-to-data, namespace: ikatan }
+spec:
+  podSelector: { matchLabels: { tier: data } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [ikatan-api, ikatan-worker] }] } }]

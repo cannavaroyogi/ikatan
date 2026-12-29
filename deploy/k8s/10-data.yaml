@@ -1,0 +1,72 @@
+# PostgreSQL 16 + Redis 7 (single replica, local-path PVCs).
+apiVersion: v1
+kind: Service
+metadata: { name: ikatan-postgres, namespace: ikatan, labels: { app: ikatan-postgres } }
+spec:
+  clusterIP: None
+  selector: { app: ikatan-postgres }
+  ports: [{ name: pg, port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: ikatan-postgres, namespace: ikatan }
+spec:
+  serviceName: ikatan-postgres
+  replicas: 1
+  selector: { matchLabels: { app: ikatan-postgres } }
+  template:
+    metadata: { labels: { app: ikatan-postgres, tier: data } }
+    spec:
+      securityContext: { seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - { name: POSTGRES_DB, value: ikatan }
+            - { name: POSTGRES_USER, value: ikatan }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: ikatan-secrets, key: POSTGRES_PASSWORD } } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          args: ["-c", "shared_buffers=64MB", "-c", "max_connections=40"]
+          ports: [{ containerPort: 5432 }]
+          readinessProbe: { exec: { command: ["pg_isready", "-U", "ikatan", "-d", "ikatan"] }, periodSeconds: 5 }
+          livenessProbe: { exec: { command: ["pg_isready", "-U", "ikatan", "-d", "ikatan"] }, periodSeconds: 20, initialDelaySeconds: 30 }
+          resources: { requests: { cpu: 50m, memory: 96Mi }, limits: { memory: 384Mi } }
+          securityContext: { allowPrivilegeEscalation: false }
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], storageClassName: local-path, resources: { requests: { storage: 2Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ikatan-redis, namespace: ikatan }
+spec:
+  selector: { app: ikatan-redis }
+  ports: [{ name: redis, port: 6379 }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: ikatan-redis, namespace: ikatan }
+spec: { accessModes: [ReadWriteOnce], storageClassName: local-path, resources: { requests: { storage: 256Mi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ikatan-redis, namespace: ikatan }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: ikatan-redis } }
+  template:
+    metadata: { labels: { app: ikatan-redis, tier: data } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, fsGroup: 999, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction", "--dir", "/data"]
+          ports: [{ containerPort: 6379 }]
+          readinessProbe: { exec: { command: ["redis-cli", "ping"] }, periodSeconds: 5 }
+          resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 160Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: ikatan-redis } }]
