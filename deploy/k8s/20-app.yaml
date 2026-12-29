@@ -45,7 +45,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: api
-          image: localhost:5000/ikatan-backend:__TAG__
+          image: localhost:5055/ikatan-backend:__TAG__
           command: ["/app/api"]
           envFrom: [{ configMapRef: { name: ikatan-config } }, { secretRef: { name: ikatan-secrets } }]
           env:
@@ -84,7 +84,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: worker
-          image: localhost:5000/ikatan-backend:__TAG__
+          image: localhost:5055/ikatan-backend:__TAG__
           command: ["/app/worker"]
           envFrom: [{ configMapRef: { name: ikatan-config } }, { secretRef: { name: ikatan-secrets } }]
           env:
@@ -120,7 +120,7 @@ spec:
       securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: web
-          image: localhost:5000/ikatan-web:__TAG__
+          image: localhost:5055/ikatan-web:__TAG__
           env:
             - { name: APP_ENV, valueFrom: { configMapKeyRef: { name: ikatan-config, key: APP_ENV } } }
             - { name: API_INTERNAL_URL, value: "http://ikatan-api:8080" }

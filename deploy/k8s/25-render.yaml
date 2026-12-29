@@ -22,7 +22,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: render
-          image: localhost:5000/ikatan-renderer:__RENDER_TAG__
+          image: localhost:5055/ikatan-renderer:__RENDER_TAG__
           env:
             - { name: ALLOWED_ORIGIN, value: "http://ikatan-web:3000" }
             - { name: PORT, value: "8090" }

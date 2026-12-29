@@ -51,22 +51,22 @@ Tes integrasi (Postgres embedded + miniredis): `cd backend && go test ./internal
 
 ## Deploy ke K3s
 
-Image dibangun tanpa Docker memakai `crane` (layer di atas `distroless/static:nonroot` dan `node:22-bookworm-slim`) lalu di-push ke registry lokal `localhost:5000`:
+Image dibangun tanpa Docker memakai `crane` (layer di atas `distroless/static:nonroot` dan `node:22-bookworm-slim`) lalu di-push ke registry lokal `localhost:5055`:
 
 ```bash
 TAG=$(date +%Y%m%d%H%M%S)
 # backend
 (cd backend && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /tmp/img/be/app/ ./cmd/api ./cmd/worker)
 tar -C /tmp/img/be --owner=0 --group=0 -cf /tmp/img/be.tar app
-crane append --insecure -b gcr.io/distroless/static-debian12:nonroot -f /tmp/img/be.tar -t localhost:5000/ikatan-backend:$TAG
-crane mutate --insecure localhost:5000/ikatan-backend:$TAG --entrypoint=/app/api --user=65532:65532 -t localhost:5000/ikatan-backend:$TAG
+crane append --insecure -b gcr.io/distroless/static-debian12:nonroot -f /tmp/img/be.tar -t localhost:5055/ikatan-backend:$TAG
+crane mutate --insecure localhost:5055/ikatan-backend:$TAG --entrypoint=/app/api --user=65532:65532 -t localhost:5055/ikatan-backend:$TAG
 # web (rewrite /v1 di-bake saat build → pakai nama service cluster)
 (cd web && API_INTERNAL_URL=http://ikatan-api:8080 npx next build)
 mkdir -p /tmp/img/web/app/.next && cp -r web/.next/standalone/. web/public /tmp/img/web/app/ && cp -r web/.next/static /tmp/img/web/app/.next/
 tar -C /tmp/img/web --owner=0 --group=0 -cf /tmp/img/web.tar app
-crane append --insecure -b node:22-bookworm-slim -f /tmp/img/web.tar -t localhost:5000/ikatan-web:$TAG
-crane mutate --insecure localhost:5000/ikatan-web:$TAG --entrypoint=node,server.js --workdir=/app --user=1000:1000 \
-  --env NODE_ENV=production --env HOSTNAME=0.0.0.0 --env PORT=3000 -t localhost:5000/ikatan-web:$TAG
+crane append --insecure -b node:22-bookworm-slim -f /tmp/img/web.tar -t localhost:5055/ikatan-web:$TAG
+crane mutate --insecure localhost:5055/ikatan-web:$TAG --entrypoint=node,server.js --workdir=/app --user=1000:1000 \
+  --env NODE_ENV=production --env HOSTNAME=0.0.0.0 --env PORT=3000 -t localhost:5055/ikatan-web:$TAG
 
 TAG=$TAG ADMIN_EMAILS=you@example.com deploy/k8s/deploy.sh
 ```

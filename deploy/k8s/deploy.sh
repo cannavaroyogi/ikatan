@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Deploy ikatan.live to K3s (namespace "ikatan").
-# Usage: TAG=<image tag in localhost:5000> [RENDER_TAG=<renderer tag>] [ADMIN_EMAILS=you@example.com] ./deploy.sh
+# Usage: TAG=<image tag in localhost:5055> [RENDER_TAG=<renderer tag>] [ADMIN_EMAILS=you@example.com] ./deploy.sh
 # RENDER_TAG defaults to the renderer image already running (build one with ../../renderer/build-image.sh).
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${TAG:?set TAG to the image tag pushed to localhost:5000}"
+: "${TAG:?set TAG to the image tag pushed to localhost:5055}"
 HOST=ikatan.live
 OLD_HOST=ikatan.goylearncloud.xyz   # redirects to $HOST
 kubectl apply -f 00-namespace.yaml
@@ -34,7 +34,7 @@ elif [ -n "${ADMIN_EMAILS:-}" ]; then
   kubectl -n ikatan patch secret ikatan-secrets -p "{\"stringData\":{\"ADMIN_EMAILS\":\"${ADMIN_EMAILS}\"}}"
 fi
 
-kubectl apply -f 10-data.yaml -f 30-networkpolicy.yaml
+kubectl apply -f 05-registry.yaml -f 10-data.yaml -f 30-networkpolicy.yaml   # 05: our own registry (localhost:5055)
 kubectl -n ikatan rollout status statefulset/ikatan-postgres --timeout=180s
 sed "s/__TAG__/${TAG}/g" 20-app.yaml | kubectl apply -f -
 RENDER_TAG=${RENDER_TAG:-$(kubectl -n ikatan get deploy ikatan-render -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null | sed 's/.*://')}

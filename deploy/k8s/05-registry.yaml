@@ -1,0 +1,48 @@
+# Our own image registry. crane pushes from the node to 127.0.0.1:5055 and the node's containerd pulls
+# "localhost:5055/…" (plain HTTP is allowed for localhost). Until 2026-12-29 we used the registry of another tenant
+# (werewolf3d, hostPort 5000), which can be scaled down at any time. hostIP 127.0.0.1: not reachable from outside
+# the node, and no Service: other pods cannot reach it either (default-deny-ingress + the policy below).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: ikatan-registry, namespace: ikatan }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: { requests: { storage: 8Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ikatan-registry, namespace: ikatan, labels: { app: ikatan-registry } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # RWO volume + fixed hostPort
+  selector: { matchLabels: { app: ikatan-registry } }
+  template:
+    metadata: { labels: { app: ikatan-registry } }
+    spec:
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: registry
+          image: registry:2
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: REGISTRY_STORAGE_DELETE_ENABLED, value: "true" } # lets us prune old tags later
+            - { name: REGISTRY_HTTP_ADDR, value: ":5000" }
+            - { name: OTEL_TRACES_EXPORTER, value: none }
+          ports: [{ containerPort: 5000, hostPort: 5055, hostIP: 127.0.0.1, protocol: TCP }]
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { cpu: 500m, memory: 256Mi } }
+          readinessProbe: { httpGet: { path: /v2/, port: 5000 }, periodSeconds: 10 }
+          volumeMounts: [{ name: data, mountPath: /var/lib/registry }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: ikatan-registry } }]
+---
+# hostPort traffic from the node arrives from the node/bridge address; nothing else may connect.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-node-to-registry, namespace: ikatan }
+spec:
+  podSelector: { matchLabels: { app: ikatan-registry } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ ipBlock: { cidr: 10.11.4.137/32 } }, { ipBlock: { cidr: 10.42.0.1/32 } }, { ipBlock: { cidr: 127.0.0.1/32 } }]
+      ports: [{ port: 5000, protocol: TCP }]
