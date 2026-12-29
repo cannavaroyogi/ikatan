@@ -62,7 +62,9 @@ export function useReducedMotion() {
   return r
 }
 
-export function CameraReel({ id, L, shots, ready }: { id?: string; L: StoryLook; shots: Shot[]; ready: boolean }) {
+/** `bare` drops the on-screen controls (progress, hint, Putar) and the walk-cycle idle timer: used when the reel is
+ * filmed frame by frame for the story video, where real time between frames means nothing. */
+export function CameraReel({ id, L, shots, ready, hint: showHint = true, bare = false }: { id?: string; L: StoryLook; shots: Shot[]; ready: boolean; hint?: boolean; bare?: boolean }) {
   const reel = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
@@ -150,8 +152,10 @@ export function CameraReel({ id, L, shots, ready }: { id?: string; L: StoryLook;
         })
       })
       // stop the walk cycle once the guest stops scrolling
-      clearTimeout(idle)
-      idle = window.setTimeout(() => walkers.forEach((_, ac) => ac.classList.remove('st-walking')), 160)
+      if (!bare) {
+        clearTimeout(idle)
+        idle = window.setTimeout(() => walkers.forEach((_, ac) => ac.classList.remove('st-walking')), 160)
+      }
     }
     let idle = 0
     const req = () => { if (!raf) raf = requestAnimationFrame(frame) }
@@ -203,7 +207,7 @@ export function CameraReel({ id, L, shots, ready }: { id?: string; L: StoryLook;
       ro.disconnect()
       evs.forEach((e) => (scroller === window ? window : root!).removeEventListener(e, interrupt))
     }
-  }, [shots, total])
+  }, [shots, total, bare])
 
   // once the cover goes, mark the first shot so its entrance plays
   useEffect(() => {
@@ -221,7 +225,7 @@ export function CameraReel({ id, L, shots, ready }: { id?: string; L: StoryLook;
           <section key={s.key} data-shot={s.key} aria-label={s.label} className="st-scene" style={{ position: 'absolute', inset: 0, opacity: i ? 0 : 1, display: i ? 'none' : undefined }}>
             <div data-world="" style={{ position: 'absolute', left: 0, top: 0, width: s.world.w, height: s.world.h, transformOrigin: '0 0' }}>
               {s.layers.map((ly, k) => (
-                <div key={k} data-depth={ly.depth} style={{ position: 'absolute', inset: 0, transformOrigin: '0 0' }}>{ly.node}</div>
+                <div key={k} data-depth={ly.depth} style={{ position: 'absolute', inset: 0, transformOrigin: '0 0', pointerEvents: 'none' }}>{ly.node}</div>
               ))}
               {s.tweens?.map((tw, k) => <div key={'t' + k} data-tween={k} style={{ position: 'absolute', left: 0, top: 0 }}>{tw.node}</div>)}
               {s.actors?.map((ac, k) => (
@@ -229,18 +233,19 @@ export function CameraReel({ id, L, shots, ready }: { id?: string; L: StoryLook;
               ))}
             </div>
             {s.captions?.map((c, k) => (
-              <div key={'c' + k} data-cap={k} className="st-scene" style={{ position: 'absolute', left: 0, right: 0, padding: '0 26px', textAlign: 'center', opacity: 0, visibility: 'hidden', ...capPlace(c.place) }}>{c.node}</div>
+              <div key={'c' + k} data-cap={k} className="st-scene st-cap" style={{ position: 'absolute', left: 0, right: 0, padding: '0 26px', textAlign: 'center', opacity: 0, visibility: 'hidden', pointerEvents: 'none', ...capPlace(c.place) }}>{c.node}</div>
             ))}
           </section>
         ))}
         {/* progress + scroll hint + autoplay */}
+        {!bare && <>
         <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 3, background: `${L.ink}1A` }}>
           <div ref={bar} style={{ height: '100%', background: L.ink, transformOrigin: '0 0', transform: 'scaleX(0)' }} />
         </div>
-        <div ref={hint} aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 104, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, color: L.ink, fontSize: 12, letterSpacing: '0.18em', textTransform: 'uppercase', opacity: 0, transition: 'opacity .4s', pointerEvents: 'none' }}>
+        {showHint && <div ref={hint} aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 104, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, color: L.ink, fontSize: 12, letterSpacing: '0.18em', textTransform: 'uppercase', opacity: 0, transition: 'opacity .4s', pointerEvents: 'none' }}>
           <span>Gulir pelan-pelan</span>
           <svg className="st-bob" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6l6-6" /></svg>
-        </div>
+        </div>}
         <button type="button" onClick={() => (playing ? play.current.stop() : (play.current as unknown as { start: () => void }).start())}
           aria-label={playing ? 'Jeda putar otomatis' : 'Putar otomatis seperti video'}
           style={{ position: 'absolute', right: 14, top: 'max(70px, 9%)', minHeight: 40, padding: '0 14px', borderRadius: 999, border: `1.5px solid ${L.ink}44`, background: `${L.card}E6`, color: L.ink, fontFamily: 'inherit', fontWeight: 600, fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', boxShadow: `0 6px 16px ${L.ink}1F` }}>
@@ -249,6 +254,7 @@ export function CameraReel({ id, L, shots, ready }: { id?: string; L: StoryLook;
             : <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" /></svg>}
           {playing ? 'Jeda' : 'Putar'}
         </button>
+        </>}
       </div>
     </div>
   )

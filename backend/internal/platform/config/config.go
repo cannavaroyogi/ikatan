@@ -28,6 +28,11 @@ type Config struct {
 	OTPGlobalPerHour int
 	OTPGlobalPerDay  int
 	RetentionDays    int
+	// Story video export: the renderer service, the web origin it loads pages from, how long files are kept.
+	RenderURL          string
+	WebInternalURL     string
+	ReelRetentionHours int
+	ReelMaxTotalMB     int
 
 	GoogleClientID     string
 	GoogleClientSecret string
@@ -81,6 +86,10 @@ func Load() (*Config, error) {
 		OTPGlobalPerHour:   envInt("OTP_GLOBAL_PER_HOUR", 300),
 		OTPGlobalPerDay:    envInt("OTP_GLOBAL_PER_DAY", 2000),
 		RetentionDays:      envInt("RETENTION_DAYS", 30),
+		RenderURL:          strings.TrimRight(os.Getenv("RENDER_URL"), "/"),
+		WebInternalURL:     strings.TrimRight(env("WEB_INTERNAL_URL", "http://127.0.0.1:3000"), "/"),
+		ReelRetentionHours: envInt("REEL_RETENTION_HOURS", 72),
+		ReelMaxTotalMB:     envInt("REEL_MAX_TOTAL_MB", 500),
 		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 		StorageDriver:      env("STORAGE_DRIVER", "local"),
@@ -134,6 +143,9 @@ func (c *Config) validate() error {
 	}
 	if c.OTPGlobalPerHour < 1 || c.OTPGlobalPerDay < 1 {
 		return errors.New("OTP_GLOBAL_PER_HOUR dan OTP_GLOBAL_PER_DAY wajib minimal 1")
+	}
+	if c.ReelRetentionHours < 1 || c.ReelMaxTotalMB < 10 {
+		return errors.New("REEL_RETENTION_HOURS minimal 1 dan REEL_MAX_TOTAL_MB minimal 10")
 	}
 	if c.BasicRevisionLimit < 0 {
 		return errors.New("BASIC_REVISION_LIMIT tidak boleh negatif")

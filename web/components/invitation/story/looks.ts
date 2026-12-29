@@ -69,3 +69,10 @@ export const STORY_LOOKS: Record<StoryLook['key'], StoryLook> = {
 
 export const storyLookOf = (slug: string): StoryLook => STORY_LOOKS[slug as StoryLook['key']] || STORY_LOOKS.merpati
 export const isStorySlug = (slug: string) => slug in STORY_LOOKS
+
+/** Opening shots of the camera reel, in default order (keys match backend invitation.StoryShots). */
+export const STORY_SHOTS = [
+  { key: 'langit', label: 'Merpati & cincin' },
+  { key: 'taman', label: 'Taman & pintu' },
+  { key: 'rumah', label: 'Ruang tamu' },
+] as const

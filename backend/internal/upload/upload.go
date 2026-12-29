@@ -234,7 +234,7 @@ func LocalPut(l *storage.Local) http.HandlerFunc {
 
 // ServeMedia streams processed public media: GET /media/{file}. Only the media/ prefix is reachable.
 func ServeMedia(s storage.Storage) http.HandlerFunc {
-	types := map[string]string{".jpg": "image/jpeg", ".mp3": "audio/mpeg", ".m4a": "audio/mp4"}
+	types := map[string]string{".jpg": "image/jpeg", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "video/mp4"}
 	return func(w http.ResponseWriter, r *http.Request) {
 		name := chi.URLParam(r, "file")
 		ct, ok := types[path.Ext(name)]
@@ -258,6 +258,13 @@ func ServeMedia(s storage.Storage) http.HandlerFunc {
 		h.Set("Cache-Control", "public, max-age=31536000, immutable")
 		h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
 		h.Del("X-Robots-Tag")
+		if path.Ext(name) == ".mp4" {
+			// story videos are deleted after a few days: let the browser save it with a friendly name, cache briefly
+			h.Set("Cache-Control", "public, max-age=3600")
+			if r.URL.Query().Get("download") == "1" {
+				h.Set("Content-Disposition", `attachment; filename="video-undangan-ikatan.mp4"`)
+			}
+		}
 		if rs, ok := rc.(io.ReadSeeker); ok {
 			http.ServeContent(w, r, name, time.Time{}, rs)
 			return

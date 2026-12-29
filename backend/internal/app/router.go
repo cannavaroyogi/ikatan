@@ -17,6 +17,7 @@ import (
 	"ikatan.live/backend/internal/platform/queue"
 	"ikatan.live/backend/internal/platform/ratelimit"
 	"ikatan.live/backend/internal/platform/storage"
+	"ikatan.live/backend/internal/reel"
 	"ikatan.live/backend/internal/rsvp"
 	"ikatan.live/backend/internal/upload"
 )
@@ -38,6 +39,7 @@ func Router(d *Deps) http.Handler {
 	adminH := admin.NewHandler(d.DB)
 	accH := account.NewHandler(d.DB, d.Store, authSvc)
 	formH := orderform.NewHandler(d.DB, rl)
+	reelH := &reel.Handler{DB: d.DB, Cfg: cfg}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, httpx.RealIP(cfg.ClientIPHeader), httpx.Logger, httpx.Recoverer,
@@ -54,6 +56,7 @@ func Router(d *Deps) http.Handler {
 		}
 		// Public guest endpoints: no CSRF (no ambient auth), IP rate-limited per invitation.
 		r.Route("/public", rsvpH.PublicRoutes)
+		r.Route("/render", reelH.PublicRoutes) // token-authorised; only the story-video render page uses it
 		// Order forms (Shopee buyers): no session, no CSRF; guarded by token + activation code + IP rate limit.
 		r.Route("/forms", formH.PublicRoutes)
 		r.Get("/packages", httpx.Handler(catalogPackages(d)))
@@ -79,6 +82,7 @@ func Router(d *Deps) http.Handler {
 						r.Route("/guests", guestH.Routes)
 						rsvpH.OwnerRoutes(r)
 						upH.Routes(r)
+						reelH.OwnerRoutes(r)
 					})
 				})
 				r.Route("/account", accH.Routes)

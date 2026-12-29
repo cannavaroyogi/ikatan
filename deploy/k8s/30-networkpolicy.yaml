@@ -31,3 +31,24 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [ikatan-api, ikatan-worker] }] } }]
+---
+# Story videos: the worker asks the renderer to film a page; the renderer loads that page from the web app.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-worker-to-render, namespace: ikatan }
+spec:
+  podSelector: { matchLabels: { app: ikatan-render } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: ikatan-worker } } }]
+      ports: [{ port: 8090 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-render-to-web, namespace: ikatan }
+spec:
+  podSelector: { matchLabels: { app: ikatan-web } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: ikatan-render } } }]
+      ports: [{ port: 3000 }]

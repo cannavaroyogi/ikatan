@@ -7,8 +7,10 @@ import { COLLECTIONS, getTheme, isPhotoFamily, type Collection } from '@/compone
 import { liveTheme, useCatalog } from '@/lib/catalog'
 import { api, errMsg } from '@/lib/api'
 import { useToast } from '@/components/ui/Toast'
-import type { Invitation } from '@/lib/types'
+import type { Content, Invitation } from '@/lib/types'
+import { STORY_SHOTS } from '@/components/invitation/story/looks'
 import { withDemoPhotos } from '@/lib/sample'
+import { StoryVideo } from '../StoryVideo'
 
 const DESC: Record<string, string> = {
   sage: 'Daun & hijau lembut', jawa: 'Gunungan, batik, aksara Jawa', monokrom: 'Tipografi tegas hitam-putih', blush: 'Bunga merah muda',
@@ -65,6 +67,8 @@ export function ThemeTab({ inv, setInv, content, setContent, goto }: EditorCtx) 
             })}
           </div>
         )}
+        {cur.family === 'story' && <StoryOptions content={content} setContent={setContent} />}
+        {cur.family === 'story' && <StoryVideo inv={inv} />}
         <div className="theme-grid">
           {shown.map((t) => {
             const sel = inv.template === t.slug
@@ -93,6 +97,54 @@ export function ThemeTab({ inv, setInv, content, setContent, goto }: EditorCtx) 
           <button className="btn btn-gold btn-sm" onClick={() => goto('bayar')}>{inv.paid_at ? 'Upgrade +Rp50.000' : 'Lihat paket'}</button>
         </div>
       )}
+    </div>
+  )
+}
+
+const chip = (on: boolean): React.CSSProperties => ({ minHeight: 40, borderRadius: 999, border: '1px solid var(--line-2)', background: on ? 'var(--brand)' : '#fff', color: on ? '#fff' : 'var(--ink)' })
+
+/** Motion Story options: the couple's animals and which opening scenes play, in what order. */
+function StoryOptions({ content, setContent }: { content: Content; setContent: (f: (d: Content) => Content) => void }) {
+  const pet = content.story_pet || 'cat'
+  const order = content.story_scenes?.length ? content.story_scenes : STORY_SHOTS.map((x) => x.key as string)
+  const rest = STORY_SHOTS.filter((x) => !order.includes(x.key)).map((x) => x.key as string)
+  const label = (k: string) => STORY_SHOTS.find((x) => x.key === k)?.label || k
+  const save = (next: string[]) => setContent((d) => ({ ...d, story_scenes: next }))
+  const move = (i: number, by: number) => {
+    const n = [...order]
+    const j = i + by
+    if (j < 0 || j >= n.length) return
+    ;[n[i], n[j]] = [n[j], n[i]]
+    save(n)
+  }
+  return (
+    <div className="stack" style={{ gap: 14, padding: '14px 16px', margin: '0 0 16px', borderRadius: 12, background: 'var(--cream-2)' }}>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 10 }}>
+        <span className="small" style={{ fontWeight: 600 }}>Hewan peliharaan di cerita:</span>
+        {([['cat', 'Kucing'], ['dog', 'Anjing'], ['rabbit', 'Kelinci'], ['none', 'Tanpa hewan']] as const).map(([k, l]) => (
+          <button key={k} type="button" aria-pressed={pet === k} onClick={() => setContent((d) => ({ ...d, story_pet: k }))} className="btn btn-sm" style={chip(pet === k)}>{l}</button>
+        ))}
+      </div>
+      <div>
+        <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Adegan pembuka (urutan diputar dari atas)</div>
+        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
+          {order.map((k, i) => (
+            <li key={k} className="row" style={{ gap: 8, padding: '6px 8px 6px 12px', borderRadius: 10, background: '#fff', border: '1px solid var(--line)' }}>
+              <span className="small" style={{ flex: 1 }}><b>{i + 1}.</b> {label(k)}</span>
+              <button type="button" className="btn btn-sm btn-ghost" aria-label={`Naikkan ${label(k)}`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+              <button type="button" className="btn btn-sm btn-ghost" aria-label={`Turunkan ${label(k)}`} disabled={i === order.length - 1} onClick={() => move(i, 1)}>↓</button>
+              <button type="button" className="btn btn-sm btn-ghost" aria-label={`Sembunyikan ${label(k)}`} disabled={order.length === 1} onClick={() => save(order.filter((x) => x !== k))}>Sembunyikan</button>
+            </li>
+          ))}
+        </ol>
+        {rest.length > 0 && (
+          <div className="row" style={{ flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            <span className="tiny muted">Disembunyikan:</span>
+            {rest.map((k) => <button key={k} type="button" className="btn btn-sm" style={chip(false)} onClick={() => save([...order, k])}>+ {label(k)}</button>)}
+          </div>
+        )}
+        <p className="tiny muted" style={{ margin: '8px 0 0' }}>Nama tamu dari tautan undangan ditulis di keset depan pintu dan di amplop di ruang tamu.</p>
+      </div>
     </div>
   )
 }

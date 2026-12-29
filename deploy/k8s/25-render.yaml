@@ -1,0 +1,38 @@
+# Story-video renderer: headless Chromium + ffmpeg, called only by the worker (one video at a time).
+# CPU is capped so a render never starves the other workloads on this shared node; a render then takes ~1–3 min.
+apiVersion: v1
+kind: Service
+metadata: { name: ikatan-render, namespace: ikatan }
+spec:
+  selector: { app: ikatan-render }
+  ports: [{ name: http, port: 8090, targetPort: 8090 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ikatan-render, namespace: ikatan }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: ikatan-render } }
+  template:
+    metadata: { labels: { app: ikatan-render, tier: app } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: render
+          image: localhost:5000/ikatan-renderer:__RENDER_TAG__
+          env:
+            - { name: ALLOWED_ORIGIN, value: "http://ikatan-web:3000" }
+            - { name: PORT, value: "8090" }
+            - { name: HOME, value: /tmp }
+          ports: [{ containerPort: 8090 }]
+          readinessProbe: { httpGet: { path: /healthz, port: 8090 }, periodSeconds: 10 }
+          livenessProbe: { tcpSocket: { port: 8090 }, periodSeconds: 30, initialDelaySeconds: 10 }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { cpu: 1500m, memory: 1280Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }, { name: shm, mountPath: /dev/shm }]
+      volumes:
+        - { name: tmp, emptyDir: { sizeLimit: 1Gi } }
+        - { name: shm, emptyDir: { medium: Memory, sizeLimit: 256Mi } }

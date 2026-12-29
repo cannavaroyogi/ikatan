@@ -24,6 +24,9 @@ export type Content = {
   wishes_enabled: boolean
   /** illustrated themes: bride drawn with a veil (default) or a hijab */
   bride_style?: 'veil' | 'hijab'
+  /** Motion Story themes: animals in the scenes (default cat) and the opening shots to play, in order */
+  story_pet?: 'cat' | 'dog' | 'rabbit' | 'none'
+  story_scenes?: string[]
 }
 export type Wish = { id: string; name: string; message: string; created_at: string; is_hidden?: boolean; reported_count?: number }
 export type Invitation = {

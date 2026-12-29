@@ -1,0 +1,11 @@
+{
+  "name": "ikatan-renderer",
+  "private": true,
+  "description": "Films the Motion Story render page into a vertical MP4 (headless Chromium + ffmpeg). Called only by the worker.",
+  "main": "server.cjs",
+  "scripts": { "start": "node server.cjs" },
+  "dependencies": {
+    "@ffmpeg-installer/linux-x64": "4.1.0",
+    "playwright-core": "1.66.0"
+  }
+}

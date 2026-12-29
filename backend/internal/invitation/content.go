@@ -33,7 +33,14 @@ type Content struct {
 	WishesEnabled bool        `json:"wishes_enabled"`
 	// BrideStyle: illustrated themes draw the bride with a veil (default) or a hijab.
 	BrideStyle string `json:"bride_style,omitempty"`
+	// Motion Story themes: which animals live in the scenes ("" = cat) and which opening shots play, in order
+	// (empty = the default sequence).
+	StoryPet    string   `json:"story_pet,omitempty"`
+	StoryScenes []string `json:"story_scenes,omitempty"`
 }
+
+// StoryShots are the opening shots a Motion Story invitation can play (see web/components/invitation/story/reel.tsx).
+var StoryShots = map[string]bool{"langit": true, "taman": true, "rumah": true}
 
 type Person struct {
 	Nickname  string `json:"nickname"`
@@ -242,6 +249,23 @@ func (c *Content) Validate(strict bool) map[string]string {
 	case "", "veil", "hijab":
 	default:
 		f["bride_style"] = "Pilih veil atau hijab"
+	}
+	switch c.StoryPet {
+	case "", "cat", "dog", "rabbit", "none":
+	default:
+		f["story_pet"] = "Pilihan hewan tidak valid"
+	}
+	if len(c.StoryScenes) > len(StoryShots) {
+		f["story_scenes"] = "Terlalu banyak adegan"
+	} else {
+		seen := map[string]bool{}
+		for _, k := range c.StoryScenes {
+			if !StoryShots[k] || seen[k] {
+				f["story_scenes"] = "Daftar adegan tidak valid"
+				break
+			}
+			seen[k] = true
+		}
 	}
 	if len(f) == 0 {
 		return nil

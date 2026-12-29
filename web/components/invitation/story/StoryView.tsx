@@ -11,10 +11,11 @@ import type { Content } from '@/lib/types'
 import type { CoverProps } from '../covers/types'
 import { I, Lightbox, icsFor, useCountdown } from '../shared'
 import { directionsUrl, eventStart, longDate, primaryEvent, timeRange, venueLine } from '@/lib/format'
-import { Blossom, Bow, Butterfly, Clover, DoodleFlower, DovesRings, GardenScene, GiftEnvelope, GoldFrame, Heart, Ribbon, RingDoodle, RoomScene, Sparkle, StampFrame, Stickers, Tulips, WeekStrip } from './art'
+import { Blossom, Bow, Butterfly, Clover, DoodleFlower, DovesRings, GardenScene, GiftEnvelope, GoldFrame, Heart, Ribbon, RingDoodle, RoomScene, Sparkle, petOf, StampFrame, Stickers, Tulips, WeekStrip } from './art'
 import { STORY_LOOKS, storyLookOf, type StoryLook } from './looks'
 import { CameraReel, useReducedMotion } from './camera'
 import { openingReel } from './reel'
+import { calendarShot, coupleShot, galleryShot, storyShot } from './sections'
 
 type Mode = 'live' | 'preview' | 'demo'
 const d = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties
@@ -128,7 +129,7 @@ export const SenjaCover = (p: CoverProps) => <StoryCover L={STORY_LOOKS.senja} {
 export const MalamCover = (p: CoverProps) => <StoryCover L={STORY_LOOKS.malam} {...p} />
 
 // ---------- scenes ----------
-export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Content; guest: string | null; mode: Mode; ready?: boolean }) {
+export function StoryTop({ slug, c, guest, mode, ready = true }: { slug: string; c: Content; guest: string | null; mode: Mode; ready?: boolean }) {
   const L = storyLookOf(slug)
   const h = useStoryHeight()
   const [lb, setLb] = useState<number | null>(null)
@@ -138,7 +139,13 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
   const gallery = c.gallery.slice(0, 7)
   const reduced = useReducedMotion()
   const camera = !!L.camera && !reduced
-  const shots = useMemo(() => (camera ? openingReel(L, c) : []), [camera, L, c])
+  const shots = useMemo(() => (camera ? openingReel(L, c, guest) : []), [camera, L, c, guest])
+  const pet = petOf(c.story_pet)
+  const sec = useMemo(() => {
+    if (!camera) return null
+    const photos = c.gallery.slice(0, 7)
+    return { couple: [coupleShot(L, c, pet)], cal: calendarShot(L, c), story: storyShot(L, c, pet), gal: galleryShot(L, photos, setLb) }
+  }, [camera, L, c, pet])
   return (
     <Ready.Provider value={ready}>
     <div ref={h.ref} className="st" style={{ ...paperStyle(L), ...h.style }}>
@@ -174,7 +181,7 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
           { node: <Heart c={L.pink} s={26} />, style: { left: '64%', top: '30%' }, delay: 1500 },
         ]} />
         <div style={{ position: 'relative', width: '100%', overflow: 'hidden', paddingTop: 20 }}>
-          <div className="st-a st-pan" style={{ transformOrigin: '0 100%' }}><GardenScene L={L} /></div>
+          <div className="st-a st-pan" style={{ transformOrigin: '0 100%' }}><GardenScene L={L} pet={pet} /></div>
         </div>
         <div style={{ position: 'relative', textAlign: 'center', padding: '18px 30px 10px' }}>
           <Stickers items={[
@@ -188,8 +195,9 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
 
       </>}
 
-      {/* 3 · portraits swing in on their nails */}
-      {([['bride', 'Mempelai wanita', 'mempelai'], ['groom', 'Mempelai pria', undefined]] as const).map(([k, label, id], i) => {
+      {/* 3 · portraits: a camera shot along the portrait wall, or two stacked scenes */}
+      {sec && <CameraReel id="mempelai" L={L} shots={sec.couple} ready={ready} hint={false} />}
+      {!sec && ([['bride', 'Mempelai wanita', 'mempelai'], ['groom', 'Mempelai pria', undefined]] as const).map(([k, label, id], i) => {
         const p = c[k]
         const photo = k === 'bride' ? c.bride_photo : c.groom_photo
         return (
@@ -215,7 +223,7 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
         <div aria-hidden="true" style={{ position: 'absolute', top: '10%', left: '50%', width: 0, height: 0 }}>
           {[0, 1, 2].map((k) => <div key={k} className="st-heartup" style={{ position: 'absolute', left: (k - 1) * 22, animationDelay: `${1.2 + k * 0.9}s` }}><Heart c={L.pinkDeep} s={16 + k * 4} /></div>)}
         </div>
-        <div style={{ position: 'relative', zIndex: 1 }}><RoomScene L={L} bride={c.bride_photo} groom={c.groom_photo} /></div>
+        <div style={{ position: 'relative', zIndex: 1 }}><RoomScene L={L} bride={c.bride_photo} groom={c.groom_photo} pet={pet} /></div>
         {c.quote && (
           <Rise delay={1500} style={{ position: 'relative', zIndex: 1, margin: '18px auto 0', maxWidth: 340, padding: '18px 20px', borderRadius: 20, background: `${L.card}D9`, border: `1.5px dashed ${L.pinkDeep}66` }}>
             <span aria-hidden="true" style={{ fontFamily: SCRIPT, fontSize: 40, lineHeight: 0.6, color: L.pinkDeep, display: 'block' }}>&ldquo;</span>
@@ -224,7 +232,8 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
         )}
       </Scene>}
 
-      {/* 5 · save the date */}
+      {/* 5 · save the date: the desk calendar shot, then the details */}
+      {sec?.cal && <CameraReel L={L} shots={[sec.cal]} ready={ready} hint={false} />}
       {c.events.length > 0 && (
         <Scene id="acara" label="Acara" style={{ alignItems: 'center', textAlign: 'center', padding: '48px 22px' }}>
           <Stickers items={[
@@ -235,8 +244,8 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
             { node: <DoodleFlower c={L.lilac} s={26} />, style: { left: '6%', bottom: '5%' }, delay: 500, idle: 'spin' },
             { node: <Tulips c={L.pink} c2={L.pinkDeep} leaf={L.leafDeep} s={40} />, style: { right: '6%', bottom: '4%' }, delay: 550 },
           ]} />
-          <Script size={58} color={L.ink} delay={150} style={{ lineHeight: 0.95 }}>Save<br />the date</Script>
-          {date && <>
+          {sec?.cal ? <Script size={44} color={L.ink} delay={150}>Rangkaian acara</Script> : <Script size={58} color={L.ink} delay={150} style={{ lineHeight: 0.95 }}>Save<br />the date</Script>}
+          {date && !sec?.cal && <>
             <Rise delay={500} style={{ marginTop: 16, fontSize: 13, fontWeight: 600, letterSpacing: '0.3em', textTransform: 'uppercase' }}>{date.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</Rise>
             <svg aria-hidden="true" width="230" height="10" viewBox="0 0 230 10" style={{ margin: '6px 0 10px' }}><path className="st-a st-draw" style={d(600)} pathLength={1} d="M2 6c40-6 80 4 120-1s70-2 106 1" stroke={L.pinkDeep} strokeWidth="3" fill="none" strokeLinecap="round" /></svg>
             <Rise delay={650} style={{ width: '100%' }}><WeekStrip L={L} date={date} /></Rise>
@@ -260,8 +269,9 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
         </Scene>
       )}
 
-      {/* 6 · story timeline (optional) */}
-      {c.story.length > 0 && (
+      {/* 6 · story: the camera walks the path from signpost to signpost, or a timeline */}
+      {sec?.story && <CameraReel L={L} shots={[sec.story]} ready={ready} hint={false} />}
+      {!sec?.story && c.story.length > 0 && (
         <Scene label="Kisah kami" full={false} style={{ padding: '56px 24px' }}>
           <Script size={46} color={L.ink} style={{ textAlign: 'center', marginBottom: 22 }}>Kisah kami</Script>
           <div style={{ position: 'relative', maxWidth: 360, margin: '0 auto', paddingLeft: 30 }}>
@@ -280,8 +290,10 @@ export function StoryTop({ slug, c, mode, ready = true }: { slug: string; c: Con
         </Scene>
       )}
 
-      {/* 7 · gallery collage with stamp frames */}
-      {gallery.length > 0 && (
+      {/* 7 · gallery: polaroids on a cork board the camera hops across, or a stamp collage */}
+      {sec?.gal && <CameraReel id="galeri" L={L} shots={[sec.gal]} ready={ready} hint={false} />}
+      {sec?.gal && lb !== null && <Lightbox photos={gallery} idx={lb} setIdx={setLb} />}
+      {!sec?.gal && gallery.length > 0 && (
         <Scene id="galeri" label="Galeri" style={{ padding: '48px 16px', alignItems: 'center' }}>
           <Stickers items={[
             { node: <Bow c={L.lilac} c2={L.inkSoft} s={60} />, style: { left: '5%', top: '3%' }, delay: 100 },

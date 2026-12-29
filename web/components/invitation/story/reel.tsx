@@ -11,8 +11,11 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Content } from '@/lib/types'
 import { longDate, primaryEvent } from '@/lib/format'
 import type { Shot } from './camera'
-import { Blossom, Bow, Butterfly, Cat, Clover, DoodleFlower, Doorway, DovesRings, Heart, RoomScene, Sparkle, SparkleG, Tree, Tulips } from './art'
-import type { StoryLook } from './looks'
+import { Blossom, Bow, Butterfly, Clover, Pet, petOf, type PetKind, DoodleFlower, Doorway, DovesRings, Heart, RoomScene, Sparkle, SparkleG, Tree, Tulips } from './art'
+
+/** Fit a line of SVG text into `w` units: shrink the font for long names. */
+const fitPx = (text: string, w: number, max: number) => Math.min(max, (w / Math.max(1, text.length)) * 1.9)
+import { STORY_SHOTS, type StoryLook } from './looks'
 
 const d = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties
 const SCRIPT = 'var(--f-yellowtail), cursive'
@@ -86,7 +89,7 @@ function skyShot(L: StoryLook, c: Content): Shot {
 }
 
 // ---------- shot 2 · storybook garden ----------
-function gardenShot(L: StoryLook, c: Content): Shot {
+function gardenShot(L: StoryLook, c: Content, pet: PetKind, guest: string | null): Shot {
   const W = 1000, H = 600, GROUND = 470
   const night = L.time === 'night', dusk = L.time === 'dusk'
   const DX = 620, DY = GROUND - 250 // doorway origin
@@ -96,8 +99,10 @@ function gardenShot(L: StoryLook, c: Content): Shot {
       { at: 0, x: 150, y: 300, zoom: 1 }, // the tree, sky above
       { at: 0.12, x: 170, y: 340, zoom: 1.18 }, // settle on the cat
       { at: 0.6, x: 640, y: 360, zoom: 1.18 }, // follow it to the door
-      { at: 0.7, x: 710, y: 330, zoom: 1 }, // see the whole doorway
-      { at: 0.8, x: 710, y: 340, zoom: 1.05 }, // hold while it opens
+      { at: 0.68, x: 710, y: 330, zoom: 1 }, // see the whole doorway
+      { at: 0.74, x: 710, y: GROUND + 4, zoom: 1.9 }, // look down: the doormat greets the guest by name
+      { at: 0.78, x: 710, y: GROUND + 4, zoom: 1.9 },
+      { at: 0.84, x: 710, y: 340, zoom: 1.05 }, // back up while the door opens
       { at: 1, x: DX + 90, y: DY + 150, zoom: 6.5 }, // dive through
     ],
     layers: [
@@ -131,7 +136,14 @@ function gardenShot(L: StoryLook, c: Content): Shot {
           <path d={`M-200 ${GROUND - 8}C0 ${GROUND - 22} 200 ${GROUND - 4} 400 ${GROUND - 10}S800 ${GROUND - 18} 1200 ${GROUND - 6}V${H + 100}H-200Z`} fill={L.leaf} />
           <path d={`M-200 ${GROUND + 30}C100 ${GROUND + 18} 400 ${GROUND + 34} 700 ${GROUND + 24}S1100 ${GROUND + 30} 1200 ${GROUND + 28}V${H + 100}H-200Z`} fill={L.leafDeep} opacity=".7" />
           {[[340, GROUND + 4, L.pink], [380, GROUND + 12, L.lilac], [860, GROUND + 6, L.pink], [940, GROUND + 14, L.gold], [120, GROUND + 10, L.lilac]].map(([x, y, col], i) => <g key={i} transform={`translate(${x} ${y})`}><path d="M0 0v-14" stroke={L.leafDeep} strokeWidth="2" /><circle cy={-16} r="5" fill={col as string} /><circle cy={-16} r="2" fill={L.gold} /></g>)}
-          <g className="st-a st-pop" style={{ ...d(900), transformOrigin: `880px ${GROUND}px` }}><Cat fur={L.catB} stripe={L.catBStripe} belly="#FFF3E0" eye={L.catEye} x={880} y={GROUND - 34} /></g>
+          {/* doormat with the guest's name */}
+          <g transform={`translate(${DX + 90} ${GROUND + 22})`}>
+            <rect x={-58} y={-10} width={116} height={30} rx={7} fill={L.pink} stroke={L.pinkDeep} strokeWidth={2.4} />
+            <rect x={-52} y={-5} width={104} height={20} rx={4} fill="none" stroke={L.card} strokeWidth={1} strokeDasharray="3 2" opacity={0.8} />
+            <text x={0} y={guest ? -0.5 : 8} textAnchor="middle" fill={L.ink} style={{ fontFamily: 'var(--f-yellowtail), cursive', fontSize: guest ? 9 : 13 }}>Selamat datang{guest ? ',' : ''}</text>
+            {guest && <text x={0} y={11} textAnchor="middle" fill={L.ink} style={{ fontFamily: 'var(--f-mali), sans-serif', fontWeight: 600, fontSize: fitPx(guest, 98, 8.5) }}>{guest}</text>}
+          </g>
+          <g className="st-a st-pop" style={{ ...d(900), transformOrigin: `880px ${GROUND}px` }}><Pet kind={pet} tone={1} L={L} x={880} y={GROUND - 34} /></g>
         </Svg>,
       },
       {
@@ -144,7 +156,7 @@ function gardenShot(L: StoryLook, c: Content): Shot {
     tweens: [
       // the door leaf swings open on its hinge, then warm light spills out
       {
-        from: 0.72, to: 0.86,
+        from: 0.8, to: 0.92,
         node: <div style={{ position: 'absolute', left: DX + 24, top: DY + 32, width: 132, height: 218, transformOrigin: '0 50%' }}>
           <svg aria-hidden="true" width="132" height="218" viewBox="24 32 132 218" style={{ display: 'block', overflow: 'visible' }}>
             <path d="M24 250V116C24 66 54 32 90 32S156 66 156 116V250Z" fill={L.door} />
@@ -162,11 +174,11 @@ function gardenShot(L: StoryLook, c: Content): Shot {
       },
     ],
     actors: [
-      {
+      ...(pet === 'none' ? [] : [{
         walk: true,
-        path: [{ at: 0, x: 110, y: GROUND - 34 }, { at: 0.12, x: 150, y: GROUND - 34 }, { at: 0.6, x: 640, y: GROUND - 34 }, { at: 0.7, x: 700, y: GROUND - 34 }, { at: 0.9, x: 712, y: GROUND - 34, s: 0.9 }],
-        node: <Pt><Cat fur={L.catA} stripe={L.catAStripe} belly="#F4EFE8" eye={L.catEye} x={0} y={0} walking /></Pt>,
-      },
+        path: [{ at: 0, x: 110, y: GROUND - 34 }, { at: 0.12, x: 150, y: GROUND - 34 }, { at: 0.6, x: 640, y: GROUND - 34 }, { at: 0.68, x: 660, y: GROUND - 34 }, { at: 0.92, x: 712, y: GROUND - 34, s: 0.9 }],
+        node: <Pt><Pet kind={pet} tone={0} L={L} x={0} y={0} walking /></Pt>,
+      }]),
       {
         path: [{ at: 0, x: 230, y: 230 }, { at: 0.25, x: 380, y: 170, r: -8 }, { at: 0.5, x: 560, y: 250, r: 6 }, { at: 0.75, x: 680, y: 210, r: -4 }, { at: 1, x: 712, y: 330 }],
         node: <div style={{ position: 'absolute', left: -18, top: -18 }}><Butterfly c={L.pink} c2={L.inkSoft} s={36} /></div>,
@@ -174,24 +186,28 @@ function gardenShot(L: StoryLook, c: Content): Shot {
     ],
     captions: [
       { from: 0.03, to: 0.42, place: 'top', node: <p className="st-a st-rise" style={{ margin: '0 auto', maxWidth: 320, padding: '14px 18px', borderRadius: 18, background: `${L.card}D9`, fontSize: 15, lineHeight: 1.75, color: L.text }}>{c.opening || 'Dengan memohon rahmat Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan kami.'}</p> },
-      { from: 0.72, to: 0.9, place: 'top', node: <Script size={34} color={L.ink}>Mari, masuk&hellip;</Script> },
+      { from: 0.82, to: 0.95, place: 'top', node: <Script size={34} color={L.ink}>Mari, masuk&hellip;</Script> },
     ],
   }
 }
 
 // ---------- shot 3 · the living room ----------
-function roomShot(L: StoryLook, c: Content): Shot {
+function roomShot(L: StoryLook, c: Content, pet: PetKind, guest: string | null): Shot {
   const W = 520, H = 820, FLOOR = 600
   const night = L.time === 'night'
   const RX = 65, RY = 290 // where the 390×330 room drawing sits
+  const ENV_X = RX + 128, ENV_Y = RY + 306 // the envelope on the rug
+  const to = guest || 'Tamu Undangan'
   return {
-    key: 'rumah', label: 'Rumah kecil kami', span: 3, world: { w: W, h: H },
+    key: 'rumah', label: 'Rumah kecil kami', span: 3.6, world: { w: W, h: H },
     cam: [
       { at: 0, x: 260, y: 470, zoom: 2.4 }, // just stepped in
       { at: 0.2, x: 260, y: 430, zoom: 1 }, // look round the room
-      { at: 0.42, x: RX + 181, y: RY + 92, zoom: 2.7 }, // push in on the couple's frames
-      { at: 0.58, x: RX + 181, y: RY + 92, zoom: 2.7 },
-      { at: 0.76, x: RX + 205, y: RY + 180, zoom: 2.1 }, // the cat napping on the sofa
+      { at: 0.36, x: RX + 181, y: RY + 92, zoom: 2.7 }, // push in on the couple's frames
+      { at: 0.5, x: RX + 181, y: RY + 92, zoom: 2.7 },
+      ...(pet === 'none' ? [] : [{ at: 0.64, x: RX + 205, y: RY + 180, zoom: 2.1 }]), // the pet napping on the sofa
+      { at: 0.78, x: ENV_X, y: ENV_Y, zoom: 3 }, // an envelope on the rug, addressed to the guest
+      { at: 0.84, x: ENV_X, y: ENV_Y, zoom: 3 },
       { at: 1, x: 260, y: 430, zoom: 1 }, // pull back
     ],
     layers: [
@@ -216,7 +232,17 @@ function roomShot(L: StoryLook, c: Content): Shot {
       {
         depth: 1,
         node: <>
-          <div style={{ position: 'absolute', left: RX, top: RY, width: 390 }}><RoomScene L={L} bride={c.bride_photo} groom={c.groom_photo} /></div>
+          <div style={{ position: 'absolute', left: RX, top: RY, width: 390 }}><RoomScene L={L} bride={c.bride_photo} groom={c.groom_photo} pet={pet} /></div>
+          <svg aria-hidden="true" width="1" height="1" style={{ position: 'absolute', left: ENV_X, top: ENV_Y, overflow: 'visible' }}>
+            <g className="st-a st-drop" style={d(1400)} transform="rotate(-7)">
+              <ellipse cx="2" cy="18" rx="30" ry="4" fill="#000" opacity=".12" />
+              <rect x="-30" y="-19" width="60" height="38" rx="3" fill={L.envelope} stroke={L.pinkDeep} strokeWidth="1.4" />
+              <path d="M-30-19L0 2L30-19" fill="none" stroke={L.pinkDeep} strokeWidth="1.2" />
+              <circle cx="0" cy="2" r="5" fill={L.pinkDeep} /><path d="M0 5c-3-2-4-3-3-4.6c.6-1 2-.8 3 .4c1-1.2 2.4-1.4 3-.4c1 1.6 0 2.6-3 4.6z" fill="#fff" />
+              <text x="0" y="10.5" textAnchor="middle" fill={L.ink} style={{ fontFamily: 'var(--f-mali), sans-serif', fontSize: 3.6 }}>Untuk</text>
+              <text x="0" y="15.5" textAnchor="middle" fill={L.ink} style={{ fontFamily: 'var(--f-mali), sans-serif', fontWeight: 600, fontSize: fitPx(to, 54, 4.6) }}>{to}</text>
+            </g>
+          </svg>
           <div aria-hidden="true" style={{ position: 'absolute', left: RX + 181, top: RY + 30 }}>
             {[0, 1, 2].map((k) => <div key={k} className="st-heartup" style={{ position: 'absolute', left: (k - 1) * 20, animationDelay: `${1 + k * 0.9}s` }}><Heart c={L.pinkDeep} s={14 + k * 4} /></div>)}
           </div>
@@ -240,9 +266,17 @@ function roomShot(L: StoryLook, c: Content): Shot {
     ],
     captions: [
       { from: 0.36, to: 0.62, place: 'top', node: <Script size={40} color={L.ink}>Rumah kecil kami</Script> },
-      ...(c.quote ? [{ from: 0.8, to: 1, place: 'bottom' as const, node: <div className="st-a st-rise" style={{ margin: '0 auto', maxWidth: 330, padding: '16px 18px', borderRadius: 18, background: `${L.card}E6`, border: `1.5px dashed ${L.pinkDeep}66`, fontSize: 14, lineHeight: 1.75, color: L.text }}>{c.quote}</div> }] : []),
+      { from: 0.76, to: 0.88, place: 'top', node: <Script size={30} color={L.ink}>Ada titipan untukmu&hellip;</Script> },
+      ...(c.quote ? [{ from: 0.9, to: 1, place: 'bottom' as const, node: <div className="st-a st-rise" style={{ margin: '0 auto', maxWidth: 330, padding: '16px 18px', borderRadius: 18, background: `${L.card}E6`, border: `1.5px dashed ${L.pinkDeep}66`, fontSize: 14, lineHeight: 1.75, color: L.text }}>{c.quote}</div> }] : []),
     ],
   }
 }
 
-export const openingReel = (L: StoryLook, c: Content): Shot[] => [skyShot(L, c), gardenShot(L, c), roomShot(L, c)]
+/** The opening reel for this invitation: the couple's chosen shots in their order (default: all), their animals,
+ *  and the guest's name written into the world. */
+export function openingReel(L: StoryLook, c: Content, guest: string | null): Shot[] {
+  const pet = petOf(c.story_pet)
+  const all: Record<string, Shot> = { langit: skyShot(L, c), taman: gardenShot(L, c, pet, guest), rumah: roomShot(L, c, pet, guest) }
+  const pick = (c.story_scenes || []).filter((k) => all[k])
+  return (pick.length ? pick : STORY_SHOTS.map((s) => s.key)).map((k) => all[k])
+}

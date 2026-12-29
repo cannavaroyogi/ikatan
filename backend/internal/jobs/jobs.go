@@ -30,6 +30,8 @@ type Worker struct {
 	Queue         *queue.Queue
 	Mail          mail.Sender
 	RetentionDays int
+	// AfterSweep runs at the end of every sweep (the worker uses it to remove story videos of deleted invitations).
+	AfterSweep func(context.Context) error
 }
 
 func (w *Worker) Handle(ctx context.Context, j *queue.Job) error {
@@ -273,6 +275,11 @@ func (w *Worker) Run(ctx context.Context, sweepEvery time.Duration) {
 		for {
 			if err := w.Sweep(ctx); err != nil && ctx.Err() == nil {
 				slog.Error("sweep", "err", err)
+			}
+			if w.AfterSweep != nil {
+				if err := w.AfterSweep(ctx); err != nil && ctx.Err() == nil {
+					slog.Error("after sweep", "err", err)
+				}
 			}
 			select {
 			case <-ctx.Done():

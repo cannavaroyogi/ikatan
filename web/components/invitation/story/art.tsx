@@ -217,6 +217,106 @@ export function Cat({ fur, stripe, belly, x, y, flip, walking, eye }: { fur: str
   )
 }
 
+/** Floppy-eared pup, same frame as Cat (feet at y+34; walking faces right, head at +22). */
+function Dog({ fur, patch, belly, x, y, flip, walking, eye }: { fur: string; patch: string; belly: string; x: number; y: number; flip?: boolean; walking?: boolean; eye: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -1 : 1} 1)`}>
+      <g className={walking ? 'st-catwalk' : ''}>
+        <ellipse cx="0" cy="34" rx="28" ry="4" fill="#000" opacity=".12" />
+        {walking ? <>
+          <path className="st-wag" style={{ transformOrigin: '-22px 8px' }} d="M-22 8C-32 2-34-8-30-14" stroke={fur} strokeWidth="6" fill="none" strokeLinecap="round" />
+          <rect className="st-leg" x="-19" y="16" width="7" height="18" rx="3.5" fill={fur} style={{ transformOrigin: '-15px 16px' }} />
+          <rect className="st-leg st-leg-b" x="-9" y="16" width="7" height="18" rx="3.5" fill={patch} style={{ transformOrigin: '-5px 16px' }} />
+          <rect className="st-leg st-leg-b" x="6" y="16" width="7" height="18" rx="3.5" fill={fur} style={{ transformOrigin: '9px 16px' }} />
+          <rect className="st-leg" x="14" y="16" width="7" height="18" rx="3.5" fill={patch} style={{ transformOrigin: '17px 16px' }} />
+          <ellipse cx="0" cy="12" rx="26" ry="13" fill={fur} />
+          <ellipse cx="-8" cy="7" rx="10" ry="6" fill={patch} />
+          <ellipse cx="10" cy="19" rx="11" ry="5" fill={belly} opacity=".8" />
+          <g transform="translate(24 -6)">
+            <path d="M-11-6c-7 2-9 13-4 19c5-2 7-9 5-17z" fill={patch} />
+            <ellipse cx="0" cy="0" rx="13" ry="12" fill={fur} />
+            <ellipse cx="9" cy="5" rx="8" ry="6" fill={belly} />
+            <circle cx="16" cy="3" r="2.8" fill={eye} />
+            <g className="st-blink" style={{ transformOrigin: '3px -3px' }}><circle cx="3" cy="-3" r="2.1" fill={eye} /></g>
+            <path d="M-3-10c-8 0-12 10-8 19c5-1 9-9 8-19z" fill={patch} />
+            <path d="M11 10c0 4 4 5 5 1" fill="#E58A9A" />
+          </g>
+        </> : <>
+          <path className="st-wag" style={{ transformOrigin: '14px 30px' }} d="M14 30c10 0 16-8 16-16" stroke={fur} strokeWidth="5.5" fill="none" strokeLinecap="round" />
+          <path d="M-15 34c-4-17 0-30 15-32c15 2 19 15 15 32z" fill={fur} />
+          <path d="M-7 34c-2-11 0-19 7-21c7 2 9 10 7 21z" fill={belly} />
+          <ellipse cx="-7" cy="34" rx="5.5" ry="3" fill={fur} /><ellipse cx="7" cy="34" rx="5.5" ry="3" fill={fur} />
+          <g transform="translate(0 -8)">
+            <ellipse cx="0" cy="0" rx="14" ry="12.5" fill={fur} />
+            <path d="M-12-6c-7 1-9 12-5 18c5-1 8-8 7-17zM12-6c7 1 9 12 5 18c-5-1-8-8-7-17z" fill={patch} />
+            <ellipse cx="0" cy="5" rx="7.5" ry="5.5" fill={belly} />
+            <g className="st-blink" style={{ transformOrigin: '0 -2px' }}><circle cx="-5" cy="-2" r="2.1" fill={eye} /><circle cx="5" cy="-2" r="2.1" fill={eye} /></g>
+            <ellipse cx="0" cy="2.5" rx="2.6" ry="2" fill={eye} />
+            <path d="M0 4.5v2.5M0 7c-1 2-3 2-4 1M0 7c1 2 3 2 4 1" stroke={eye} strokeWidth=".9" fill="none" strokeLinecap="round" />
+          </g>
+        </>}
+      </g>
+    </g>
+  )
+}
+
+/** Bunny, same frame as Cat. Walking = hopping (body bounces while the guest scrolls). */
+function Rabbit({ fur, patch, belly, x, y, flip, walking, eye }: { fur: string; patch: string; belly: string; x: number; y: number; flip?: boolean; walking?: boolean; eye: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -1 : 1} 1)`}>
+      <ellipse cx="0" cy="34" rx="22" ry="3.5" fill="#000" opacity=".12" />
+      <g className={walking ? 'st-hop' : ''}>
+        {walking ? <>
+          <circle cx="-20" cy="16" r="6" fill={belly} />
+          <ellipse cx="-6" cy="28" rx="13" ry="6" fill={patch} />
+          <ellipse cx="0" cy="18" rx="20" ry="14" fill={fur} />
+          <ellipse cx="14" cy="31" rx="5" ry="3" fill={fur} />
+          <g transform="translate(16 2)">
+            <g className="st-sway" style={{ transformOrigin: '0 -8px' }}>
+              <ellipse cx="-5" cy="-20" rx="4.5" ry="13" fill={fur} transform="rotate(-14 -5 -20)" />
+              <ellipse cx="-5" cy="-20" rx="2" ry="9" fill="#F2B6C2" transform="rotate(-14 -5 -20)" />
+              <ellipse cx="3" cy="-21" rx="4.5" ry="13" fill={fur} transform="rotate(8 3 -21)" />
+            </g>
+            <ellipse cx="0" cy="0" rx="11" ry="10" fill={fur} />
+            <g className="st-blink" style={{ transformOrigin: '4px -2px' }}><circle cx="4" cy="-2" r="2" fill={eye} /></g>
+            <path d="M9 2l2 1l-2 1z" fill="#E58A9A" />
+            <path d="M8 6l7-1M8 7l6 2" stroke={eye} strokeWidth=".5" opacity=".5" />
+          </g>
+        </> : <>
+          <path d="M-14 34c-5-14-2-28 14-30c16 2 19 16 14 30z" fill={fur} />
+          <path d="M-6 34c-2-9 0-16 6-17c6 1 8 8 6 17z" fill={belly} />
+          <ellipse cx="-8" cy="34" rx="7" ry="3" fill={patch} /><ellipse cx="8" cy="34" rx="7" ry="3" fill={patch} />
+          <g transform="translate(0 -6)">
+            <g className="st-sway" style={{ transformOrigin: '0 -8px' }}>
+              <ellipse cx="-5" cy="-20" rx="4.5" ry="13" fill={fur} transform="rotate(-8 -5 -20)" />
+              <ellipse cx="-5" cy="-20" rx="2" ry="9" fill="#F2B6C2" transform="rotate(-8 -5 -20)" />
+              <ellipse cx="5" cy="-20" rx="4.5" ry="13" fill={fur} transform="rotate(8 5 -20)" />
+              <ellipse cx="5" cy="-20" rx="2" ry="9" fill="#F2B6C2" transform="rotate(8 5 -20)" />
+            </g>
+            <ellipse cx="0" cy="0" rx="12" ry="11" fill={fur} />
+            <g className="st-blink" style={{ transformOrigin: '0 -2px' }}><circle cx="-4.5" cy="-2" r="2" fill={eye} /><circle cx="4.5" cy="-2" r="2" fill={eye} /></g>
+            <path d="M-1.6 3h3.2L0 5z" fill="#E58A9A" />
+            <path d="M-4 5l-8 0M-4 6.5l-7 2M4 5l8 0M4 6.5l7 2" stroke={eye} strokeWidth=".5" opacity=".5" />
+          </g>
+        </>}
+      </g>
+    </g>
+  )
+}
+
+export type PetKind = 'cat' | 'dog' | 'rabbit' | 'none'
+export const petOf = (v?: string): PetKind => (v === 'dog' || v === 'rabbit' || v === 'none' ? v : 'cat')
+export const PET_LABEL: Record<PetKind, string> = { cat: 'kucing', dog: 'anjing', rabbit: 'kelinci', none: 'tanpa hewan' }
+
+/** One of the couple's two animals (tone 0 or 1) of the chosen kind, drawn with feet at y+34. */
+export function Pet({ kind, tone, L, x, y, walking, flip }: { kind: PetKind; tone: 0 | 1; L: StoryLook; x: number; y: number; walking?: boolean; flip?: boolean }) {
+  if (kind === 'none') return null
+  if (kind === 'cat') return tone ? <Cat fur={L.catB} stripe={L.catBStripe} belly="#FFF3E0" eye={L.catEye} x={x} y={y} walking={walking} flip={flip} /> : <Cat fur={L.catA} stripe={L.catAStripe} belly="#F4EFE8" eye={L.catEye} x={x} y={y} walking={walking} flip={flip} />
+  const eye = '#2E211B'
+  if (kind === 'dog') return tone ? <Dog fur="#F4EFE8" patch="#6B5446" belly="#FFFFFF" eye={eye} x={x} y={y} walking={walking} flip={flip} /> : <Dog fur="#D9A066" patch="#A86B3C" belly="#F6E3C8" eye={eye} x={x} y={y} walking={walking} flip={flip} />
+  return tone ? <Rabbit fur="#B9A89A" patch="#8F7D6F" belly="#EFE6DC" eye={eye} x={x} y={y} walking={walking} flip={flip} /> : <Rabbit fur="#F7F3EE" patch="#DCD2C6" belly="#FFFFFF" eye={eye} x={x} y={y} walking={walking} flip={flip} />
+}
+
 export function Tree({ x, L }: { x: number; L: StoryLook }) {
   return (
     <g transform={`translate(${x} 0)`}>
@@ -267,7 +367,7 @@ export function Doorway({ L, open }: { L: StoryLook; open?: boolean }) {
 }
 
 /** Wide storybook garden (600×420). The scene pans across it; cats walk and sit; leaves sway. */
-export function GardenScene({ L, style }: { L: StoryLook; style?: CSSProperties }) {
+export function GardenScene({ L, pet = 'cat', style }: { L: StoryLook; pet?: PetKind; style?: CSSProperties }) {
   const night = L.time === 'night', dusk = L.time === 'dusk'
   return (
     <svg aria-hidden="true" viewBox="0 0 600 420" width="100%" style={{ display: 'block', overflow: 'visible', ...style }} preserveAspectRatio="xMidYMax meet">
@@ -292,14 +392,14 @@ export function GardenScene({ L, style }: { L: StoryLook; style?: CSSProperties 
       <path d="M-200 360C-120 342-40 352 40 346C140 338 240 352 330 348C430 344 520 334 600 340C680 346 760 350 800 352V420H-200Z" fill={L.leaf} />
       <path d="M-200 380C-80 368 40 376 140 372C260 368 380 380 480 374C580 368 700 376 800 378V420H-200Z" fill={L.leafDeep} opacity=".7" />
       {[20, 120, 210, 300, 420, 520, 580].map((x, i) => <path key={x} className="st-grass" style={{ animationDelay: `${i * 0.2}s`, transformOrigin: `${x}px 370px` }} d={`M${x} 372c-2-10 0-18 4-24M${x + 6} 372c1-8 4-14 9-18M${x - 6} 372c-2-6-6-10-10-12`} stroke={L.leafDeep} strokeWidth="2.4" fill="none" strokeLinecap="round" />)}
-      <g className="st-a st-catin" style={d(500)}><Cat fur={L.catA} stripe={L.catAStripe} belly="#F4EFE8" eye={L.catEye} x={170} y={326} walking /></g>
-      <g className="st-a st-pop" style={{ ...d(900), transformOrigin: '520px 360px' }}><Cat fur={L.catB} stripe={L.catBStripe} belly="#FFF3E0" eye={L.catEye} x={520} y={328} /></g>
+      <g className="st-a st-catin" style={d(500)}><Pet kind={pet} tone={0} L={L} x={170} y={326} walking /></g>
+      <g className="st-a st-pop" style={{ ...d(900), transformOrigin: '520px 360px' }}><Pet kind={pet} tone={1} L={L} x={520} y={328} /></g>
     </svg>
   )
 }
 
 // ---------- cosy living room ----------
-export function RoomScene({ L, bride, groom, style }: { L: StoryLook; bride?: string; groom?: string; style?: CSSProperties }) {
+export function RoomScene({ L, bride, groom, pet = 'cat', style }: { L: StoryLook; bride?: string; groom?: string; pet?: PetKind; style?: CSSProperties }) {
   const frame = (x: number, photo: string | undefined, label: string, delay: number) => (
     <g className="st-a st-swing" style={{ ...d(delay), transformOrigin: `${x + 24}px 46px` }}>
       <path d={`M${x + 24} 46L${x + 6} 70M${x + 24} 46L${x + 42} 70`} stroke={L.goldDeep} strokeWidth="1.4" />
@@ -336,8 +436,8 @@ export function RoomScene({ L, bride, groom, style }: { L: StoryLook; bride?: st
         <path d="M100 272v14M292 272v14" stroke={L.trunk} strokeWidth="5" strokeLinecap="round" />
         <path d="M118 196c-6-14 2-26 18-22c-2 10-8 18-18 22z" fill="#FDF1F3" stroke={L.pinkDeep} strokeWidth="1.4" />
       </g>
-      <g className="st-a st-pop" style={{ ...d(700), transformOrigin: '205px 200px' }}><Cat fur={L.catB} stripe={L.catBStripe} belly="#FFF3E0" eye={L.catEye} x={205} y={168} /></g>
-      <g className="st-a st-catin" style={d(900)}><Cat fur={L.catA} stripe={L.catAStripe} belly="#F4EFE8" eye={L.catEye} x={110} y={262} walking /></g>
+      <g className="st-a st-pop" style={{ ...d(700), transformOrigin: '205px 200px' }}><Pet kind={pet} tone={1} L={L} x={205} y={168} /></g>
+      <g className="st-a st-catin" style={d(900)}><Pet kind={pet} tone={0} L={L} x={110} y={262} walking /></g>
       <g className="st-a st-roll" style={d(1200)}><circle cx="300" cy="294" r="9" fill="#fff" stroke={L.ink} strokeWidth="1.4" /><path d="M296 289l4 3l4-3l-1 5h-6z" fill={L.ink} /></g>
     </svg>
   )

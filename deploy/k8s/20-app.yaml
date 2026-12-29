@@ -13,6 +13,11 @@ data:
   REDIS_URL: redis://ikatan-redis:6379/0
   BASIC_REVISION_LIMIT: "3"
   RETENTION_DAYS: "30"
+  # story videos (MP4 export): renderer service, the web origin it films, retention + storage cap (daily cleanup 03:00 WIB)
+  RENDER_URL: http://ikatan-render:8090
+  WEB_INTERNAL_URL: http://ikatan-web:3000
+  REEL_RETENTION_HOURS: "72"
+  REEL_MAX_TOTAL_MB: "500"
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
