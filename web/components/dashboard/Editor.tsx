@@ -13,6 +13,7 @@ import InvitationView from '@/components/invitation/InvitationView'
 import { getTheme } from '@/components/invitation/themes'
 import { Modal } from '@/components/ui/Modal'
 import { Confetti } from '@/components/ui/Confetti'
+import { Was } from '@/lib/pricing'
 import { useToast } from '@/components/ui/Toast'
 import { api, ApiError, errMsg } from '@/lib/api'
 import type { Content, Invitation } from '@/lib/types'
@@ -259,7 +260,7 @@ export default function Editor({ id }: { id: string }) {
               : `Tema ${theme.name} punya animasi eksklusif dan hanya bisa diterbitkan dengan Paket Premium. Anda tetap bisa pratinjau, atau ganti ke tema klasik.`}
         </p>
         <div className="card" style={{ background: 'var(--brand-soft)', border: 0, padding: 16, margin: '8px 0 18px' }}>
-          <b>{paid ? 'Upgrade cukup bayar selisih Rp50.000' : 'Premium Package · Rp75.000'}</b>
+          <b>{paid ? 'Upgrade cukup bayar selisih Rp50.000' : <>Premium Package · <Was k="premium" /> Rp75.000</>}</b>
           <div className="small muted">Revisi tanpa batas · 5 tema 3D & pixel · undangan privat</div>
         </div>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
@@ -284,7 +285,7 @@ function QuotaBox({ inv, onUpgrade, premiumThemeOnBasic }: { inv: Invitation; on
   if (!inv.paid_at) {
     return (
       <div className="quota unpaid">
-        <div style={{ flex: 1, minWidth: 220 }}><b>Mode draf · gratis</b><div className="small muted">Edit &amp; pratinjau sepuasnya. Bayar saat siap menerbitkan (mulai Rp25.000).</div></div>
+        <div style={{ flex: 1, minWidth: 220 }}><b>Mode draf · gratis</b><div className="small muted">Edit &amp; pratinjau sepuasnya. Bayar saat siap menerbitkan (promo mulai <Was k="basic" /> Rp25.000).</div></div>
         <button className="btn btn-primary btn-sm" onClick={onUpgrade}>Lihat paket</button>
       </div>
     )

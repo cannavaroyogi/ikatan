@@ -8,6 +8,7 @@ import { api, errMsg } from '@/lib/api'
 import { rupiah } from '@/lib/format'
 import { useToast } from '@/components/ui/Toast'
 import { Modal } from '@/components/ui/Modal'
+import { PRICES, Was, idr, pct } from '@/lib/pricing'
 
 const METHODS: Record<string, { label: string; color: string; short: string; kind: 'va' | 'qris' | 'ewallet' }> = {
   va_bca: { label: 'BCA Virtual Account', color: '#0060AF', short: 'BCA', kind: 'va' },
@@ -90,7 +91,7 @@ export function PaymentTab({ inv, onPaid }: EditorCtx & { onPaid: () => void }) 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
             <button className={'pkg' + (pkg === 'basic' ? ' on' : '')} onClick={() => setPkg('basic')} aria-pressed={pkg === 'basic'}>
               <div className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: 17 }}>Basic</b><Radio on={pkg === 'basic'} /></div>
-              <div><span style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-.02em' }}>Rp25.000</span></div>
+              <div className="row" style={{ gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}><Was k="basic" style={{ fontSize: 15 }} /><span style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-.02em' }}>Rp{idr(PRICES.basic.now)}</span><span className="pill" style={{ background: '#C8463B', color: '#fff' }}>Promo −{pct('basic')}%</span></div>
               <ul className="small" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <li className="row" style={{ gap: 8 }}>{check}{THEMES.filter((t) => t.tier === 'classic').length} tema klasik &amp; foto</li>
                 <li className="row" style={{ gap: 8 }}>{check}Maksimal 3x revisi setelah terbit</li>
@@ -102,7 +103,7 @@ export function PaymentTab({ inv, onPaid }: EditorCtx & { onPaid: () => void }) 
             <button className={'pkg' + (pkg === 'premium' ? ' on' : '')} onClick={() => setPkg('premium')} aria-pressed={pkg === 'premium'} style={{ position: 'relative' }}>
               <span className="pill" style={{ position: 'absolute', top: -12, right: 18, background: 'var(--gold)', color: 'var(--ink)' }}>Paling diminati</span>
               <div className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: 17 }}>Premium</b><Radio on={pkg === 'premium'} /></div>
-              <div><span style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-.02em' }}>Rp75.000</span></div>
+              <div className="row" style={{ gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}><Was k="premium" style={{ fontSize: 15 }} /><span style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-.02em' }}>Rp{idr(PRICES.premium.now)}</span><span className="pill" style={{ background: '#C8463B', color: '#fff' }}>Promo −{pct('premium')}%</span></div>
               <ul className="small" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <li className="row" style={{ gap: 8 }}>{check}Semua {THEMES.length} tema termasuk ilustrasi, 3D &amp; pixel</li>
                 <li className="row" style={{ gap: 8 }}>{check}Revisi tanpa batas</li>
@@ -112,7 +113,7 @@ export function PaymentTab({ inv, onPaid }: EditorCtx & { onPaid: () => void }) 
             </button>
           </div>
           <div className="row" style={{ justifyContent: 'flex-end', marginTop: 18 }}>
-            <span className="muted small spacer">Total: <b style={{ color: 'var(--ink)', fontSize: 18 }}>{rupiah(pkg === 'basic' ? 25000 : 75000)}</b></span>
+            <span className="muted small spacer">Total: <b style={{ color: 'var(--ink)', fontSize: 18 }}>{rupiah(PRICES[pkg].now)}</b></span>
             <button className="btn btn-primary" onClick={() => create('new')} disabled={busy || testing || inReview}>{busy && <span className="spinner" />}Lanjut bayar</button>
           </div>
         </div>

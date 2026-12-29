@@ -6,6 +6,7 @@ import { MiniCover } from '@/components/invitation/MiniCover'
 import { COLLECTIONS, getTheme, type Collection } from '@/components/invitation/themes'
 import { liveTheme, useCatalog } from '@/lib/catalog'
 import { SAMPLE, SAMPLE_GUEST } from '@/lib/sample'
+import { PRICES, Was, idr, pct } from '@/lib/pricing'
 
 const serif = 'var(--f-cormorant), Georgia, serif'
 const check = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F4A3A" strokeWidth="2" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
@@ -72,7 +73,7 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             </span>
             <h1 className="rise d1" style={{ margin: 0, fontFamily: serif, fontWeight: 700, fontSize: 'clamp(46px, 6vw, 80px)', lineHeight: 1, letterSpacing: '-0.01em' }}>Bikin undangan sekarang se-sat-set ini loh!!!</h1>
             <div style={{ height: 6, width: 220, background: '#D9B77E', borderRadius: 3, transformOrigin: 'left', animation: 'swipe .8s .6s ease both' }} />
-            <p className="rise d2" style={{ margin: 0, fontSize: 18, lineHeight: 1.65, color: '#4A5650', maxWidth: 520 }}>Pilih tema, isi nama &amp; jadwal, langsung sebar ke WhatsApp tamu. RSVP, ucapan, peta, dan amplop digital sudah siap pakai. Bayar sekali, mulai Rp25.000.</p>
+            <p className="rise d2" style={{ margin: 0, fontSize: 18, lineHeight: 1.65, color: '#4A5650', maxWidth: 520 }}>Pilih tema, isi nama &amp; jadwal, langsung sebar ke WhatsApp tamu. RSVP, ucapan, peta, dan amplop digital sudah siap pakai. Bayar sekali, promo mulai <Was k="basic" style={{ color: '#7A847E' }} /> <b style={{ color: '#1F2A24' }}>Rp25.000</b>.</p>
             <div className="rise d3" style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
               <Link href={cta} className="lift" style={{ position: 'relative', overflow: 'hidden', textDecoration: 'none', background: '#2F4A3A', color: '#FFFFFF', fontWeight: 700, fontSize: 16, padding: '18px 30px', borderRadius: 999, display: 'flex', alignItems: 'center', gap: 10 }}>
                 Buat undangan sekarang<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -221,10 +222,10 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
             <p style={{ margin: 0, color: '#C9D3CB', fontSize: 17 }}>Fitur inti sama lengkapnya. Premium menambah revisi tanpa batas dan tema animasi eksklusif.</p>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'stretch' }}>
-            <PriceCard name="Basic Package" desc="Cocok jika data acara sudah pasti." price="25.000" highlight={false} cta={cta}
+            <PriceCard name="Basic Package" desc="Cocok jika data acara sudah pasti." k="basic" highlight={false} cta={cta}
               badge={<div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 14, background: '#FBF3E6', color: '#6B4A12', fontSize: 15, fontWeight: 700 }}>Maksimal 3x revisi setelah terbit</div>}
               items={[[`${THEMES.filter((t) => t.tier === 'classic').length} tema klasik & foto editorial`, true], ['Tema ilustrasi, 3D & pixel animasi (khusus Premium)', false], ['RSVP, peta, buku ucapan, amplop digital', true], ['Nama tamu personal di tautan', true], ['Aktif sampai 3 bulan setelah acara', true]]} />
-            <PriceCard name="Premium Package" desc="Bebas ubah sampai hari-H." price="75.000" highlight cta={cta}
+            <PriceCard name="Premium Package" desc="Bebas ubah sampai hari-H." k="premium" highlight cta={cta}
               badge={<div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 14, background: '#E6EDE7', color: '#2F4A3A', fontSize: 15, fontWeight: 700 }}>Revisi tanpa batas</div>}
               items={[['Semua fitur Basic', true], ['Tema eksklusif 3D & pixel animasi', true, true], ['Ubah tanggal, lokasi, foto kapan saja', true], ['Undangan privat khusus tamu terdaftar', true], ['Aktif sampai 3 bulan setelah acara', true]]} />
           </div>
@@ -272,12 +273,15 @@ export default function Landing({ loggedIn }: { loggedIn: boolean }) {
   )
 }
 
-function PriceCard({ name, desc, price, items, highlight, badge, cta }: { name: string; desc: string; price: string; items: (string | boolean)[][]; highlight: boolean; badge: React.ReactNode; cta: string }) {
+function PriceCard({ name, desc, k, items, highlight, badge, cta }: { name: string; desc: string; k: keyof typeof PRICES; items: (string | boolean)[][]; highlight: boolean; badge: React.ReactNode; cta: string }) {
   return (
     <div className="lift" style={{ flex: '1 1 340px', minWidth: 0, background: '#FFFFFF', color: '#1F2A24', borderRadius: 28, padding: 36, display: 'flex', flexDirection: 'column', gap: 20, position: 'relative', boxShadow: highlight ? '0 0 0 4px #D9B77E' : undefined, animation: highlight ? 'floaty 6s ease-in-out infinite' : undefined }}>
       {highlight && <span style={{ position: 'absolute', top: -15, right: 28, overflow: 'hidden', background: '#D9B77E', color: '#1F2A24', fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '7px 14px', borderRadius: 999 }}>Paling diminati<span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: 'rgba(255,255,255,0.5)', animation: 'shine 2.6s ease-in-out infinite' }} /></span>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={{ fontWeight: 800, fontSize: 20 }}>{name}</span><span style={{ color: '#4A5650', fontSize: 15 }}>{desc}</span></div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}><span style={{ fontSize: 20, fontWeight: 700 }}>Rp</span><span style={{ fontSize: 60, fontWeight: 800, letterSpacing: '-0.03em' }}>{price}</span><span style={{ color: '#4A5650' }}>/ undangan</span></div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 18 }}><Was k={k} /><span style={{ background: '#C8463B', color: '#fff', fontSize: 12, fontWeight: 800, letterSpacing: '0.04em', padding: '4px 10px', borderRadius: 999 }}>PROMO −{pct(k)}%</span></div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}><span style={{ fontSize: 20, fontWeight: 700 }}>Rp</span><span style={{ fontSize: 60, fontWeight: 800, letterSpacing: '-0.03em' }}>{idr(PRICES[k].now)}</span><span style={{ color: '#4A5650' }}>/ undangan</span></div>
+      </div>
       {badge}
       <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12, fontSize: 15 }}>
         {items.map(([t, ok, star]) => (
